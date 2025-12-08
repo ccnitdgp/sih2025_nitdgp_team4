@@ -1,0 +1,85 @@
+services:
+  # PostgreSQL with PostGIS extension (required for DHIS2 Maps)
+  dhis2-db:
+    image: postgis/postgis:15-3.4
+    platform: linux/amd64
+    container_name: dhis2-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - dhis2-database:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - dhis2-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # DHIS2 Application
+  dhis2-web:
+    image: dhis2/core:2.40
+    platform: linux/amd64
+    container_name: dhis2-app
+    environment:
+      DHIS2_HOME: /opt/dhis2
+      JAVA_OPTS: >-
+        -Xms2048m -Xmx4096m
+        -XX:+UseG1GC
+        -XX:MaxGCPauseMillis=200
+        -Dlog4j2.configurationFile=/opt/dhis2/log4j2.xml
+      # Database connection
+      DHIS2_DATABASE_HOST: dhis2-db
+      DHIS2_DATABASE_NAME: ${POSTGRES_DB}
+      DHIS2_DATABASE_USERNAME: ${POSTGRES_USER}
+      DHIS2_DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      # Admin credentials
+      DHIS2_SERVER_BASE_URL: ${DHIS2_SERVER_URL}
+    volumes:
+      - dhis2-home:/opt/dhis2
+      - ./dhis2.conf:/opt/dhis2/dhis.conf:ro
+    ports:
+      - "8080:8080"
+    networks:
+      - dhis2-network
+    depends_on:
+      dhis2-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/system/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
+
+  # Nginx Reverse Proxy
+  dhis2-nginx:
+    image: nginx:alpine
+    container_name: dhis2-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - dhis2-network
+    depends_on:
+      - dhis2-web
+    restart: unless-stopped
+
+networks:
+  dhis2-network:
+    driver: bridge
+
+volumes:
+  dhis2-database:
+    driver: local
+  dhis2-home:
+    driver: local
