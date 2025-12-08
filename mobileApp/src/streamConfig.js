@@ -6,25 +6,21 @@ const API_KEY = 'djh59qqxckt3';
 // Backend URL configuration
 // - For Android emulator: use 10.0.2.2
 // - For real device on same WiFi: use your computer's local IP (e.g., 192.168.x.x)
-const BACKEND_URL = 'http://172.16.88.106:8081';
-
-// IMPORTANT: This must match the user_id encoded inside the token
-// returned by your backend / dev token generator.
-// Change this to a unique ID for each device (e.g., 'user-1', 'user-2')
-const USER_ID = 'user-1';
+const BACKEND_URL = 'http://172.16.88.106:8000';
 
 // IMPORTANT:
 //  - Do NOT put your Stream secret in this file or anywhere in the app.
 //  - For production you must create a small backend that signs user tokens with your secret.
-//
-const tokenProvider = async () => {
-  console.log('[Stream] Fetching token for user:', USER_ID);
+
+/**
+ * Create a token provider for a specific user
+ */
+const createTokenProvider = (userId) => async () => {
+  console.log('[Stream] Fetching token for user:', userId);
 
   try {
     const response = await fetch(
-      `${BACKEND_URL}/stream/video/token?user_id=${encodeURIComponent(
-        USER_ID,
-      )}`,
+      `${BACKEND_URL}/stream/video/token?user_id=${encodeURIComponent(userId)}`,
       {
         method: 'GET',
         headers: {
@@ -52,19 +48,45 @@ const tokenProvider = async () => {
   }
 };
 
-const user = {
-  id: USER_ID,
-  name: `User ${USER_ID}`,
-  image: `https://getstream.io/random_png/?id=${USER_ID}&name=${USER_ID}`,
+/**
+ * Initialize a Stream Video client for a specific user
+ * @param {string} userId - The user ID (e.g., Patient UMID)
+ * @param {string} [userName] - Optional display name for the user
+ * @returns {StreamVideoClient} The initialized Stream Video client
+ */
+export const initializeStreamClient = (userId, userName) => {
+  const user = {
+    id: userId,
+    name: userName || `User ${userId}`,
+    image: `https://getstream.io/random_png/?id=${userId}&name=${userId}`,
+  };
+
+  const tokenProvider = createTokenProvider(userId);
+
+  const client = new StreamVideoClient({
+    apiKey: API_KEY,
+    user,
+    tokenProvider,
+  });
+
+  console.log('[Stream] StreamVideoClient created for user:', userId);
+
+  return client;
 };
 
-// Create the Stream Video client
-const client = new StreamVideoClient({
-  apiKey: API_KEY,
-  user,
-  tokenProvider,
-});
+/**
+ * Disconnect and cleanup a Stream Video client
+ * @param {StreamVideoClient} client - The client to disconnect
+ */
+export const disconnectStreamClient = async (client) => {
+  if (client) {
+    try {
+      await client.disconnectUser();
+      console.log('[Stream] Client disconnected');
+    } catch (error) {
+      console.error('[Stream] Error disconnecting client:', error);
+    }
+  }
+};
 
-console.log('[Stream] StreamVideoClient created for user:', USER_ID);
-
-export default client;
+export { API_KEY, BACKEND_URL };

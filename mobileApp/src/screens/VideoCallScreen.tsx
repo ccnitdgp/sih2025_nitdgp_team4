@@ -22,7 +22,12 @@ import {
 } from '@stream-io/video-react-native-sdk';
 import {useLocation} from '../hooks/useLocation';
 
-const VideoCallScreen = () => {
+interface VideoCallScreenProps {
+  /** Patient UMID for location tracking */
+  patientUmid?: string;
+}
+
+const VideoCallScreen: React.FC<VideoCallScreenProps> = ({patientUmid}) => {
   const [call, setCall] = useState<Call | null>(null);
   const videoClient = useStreamVideoClient();
   const [hasPermissions, setHasPermissions] = useState(false);
@@ -164,11 +169,9 @@ const VideoCallScreen = () => {
 
       setCall(newCall);
 
-      // Start location tracking
-      if (locationPermissionGranted && !isTracking) {
-        console.log('[Location] Starting tracking');
-        startTracking();
-      }
+      // Location tracking is now handled at the App level for continuous background tracking
+      // No need to start/stop tracking here
+      console.log('[VideoCallScreen] Location tracking managed by App component');
     } catch (error: any) {
       console.error('[Call] Error joining call:', error);
       Alert.alert(
@@ -184,12 +187,7 @@ const VideoCallScreen = () => {
     if (!call) return;
 
     try {
-      // Stop location tracking
-      if (isTracking) {
-        console.log('[Location] Stopping tracking');
-        stopTracking();
-      }
-
+      // Location tracking is continuous and managed at App level - don't stop it here
       console.log('[Call] Cleaning up call');
 
       // Disable media
