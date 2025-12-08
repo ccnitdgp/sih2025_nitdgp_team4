@@ -56,6 +56,16 @@ class Disease(BaseModel):
     risk_score: float = 0.0
     last_signal_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
+    # Metadata for advanced risk scoring
+    cfr: Optional[float] = None  # Case Fatality Rate
+    r0_min: Optional[float] = None
+    r0_max: Optional[float] = None
+    incubation_days_min: Optional[int] = None
+    incubation_days_max: Optional[int] = None
+    transmissibility: Optional[float] = None
+    seasonal_months: Optional[List[int]] = None
+    endemic_regions: Optional[List[str]] = None
+    metadata_updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -109,3 +119,43 @@ class Article(BaseModel):
     published_at: Optional[datetime] = None
     source_name: str
     source_credibility: int = Field(ge=0, le=100)
+
+
+# ============================================================================
+# Advanced Scoring Schemas
+# ============================================================================
+
+class CorroborationGroup(BaseModel):
+    """Corroboration group tracking multi-source reports"""
+    id: Optional[UUID] = None
+    disease_id: Optional[UUID] = None
+    location_name: str
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    time_window_start: datetime
+    time_window_end: datetime
+    signal_ids: List[UUID]
+    source_count: int
+    corroboration_score: float
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class SpatialCluster(BaseModel):
+    """Spatial cluster from DBSCAN analysis"""
+    id: Optional[UUID] = None
+    disease_id: Optional[UUID] = None
+    cluster_date: datetime
+    center_latitude: float
+    center_longitude: float
+    radius_km: Optional[float] = None
+    signal_ids: List[UUID]
+    cluster_size: int
+    cluster_bonus: float
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True

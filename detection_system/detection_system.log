@@ -1,0 +1,245 @@
+2025-12-08 21:05:48,391 - INFO - ============================================================
+2025-12-08 21:05:48,391 - INFO - Disease Detection Pipeline (5-Layer Risk Assessment)
+2025-12-08 21:05:48,391 - INFO - ============================================================
+2025-12-08 21:05:48,391 - INFO - Started at: 2025-12-08 21:05:48
+2025-12-08 21:05:48,391 - INFO - 
+2025-12-08 21:05:48,391 - INFO - Engines: Extraction + Normalization + 5-Layer Scoring
+2025-12-08 21:05:48,391 - INFO -   Layer 1: Credibility (RELIANCE)
+2025-12-08 21:05:48,391 - INFO -   Layer 2: Bayesian Risk Assessment
+2025-12-08 21:05:48,391 - INFO -   Layer 3: MCDA/AHP Final Scoring
+2025-12-08 21:05:48,391 - INFO -   Layer 4: Phase-Aware Time Decay
+2025-12-08 21:05:48,391 - INFO -   Layer 5: Spatial Clustering (DBSCAN)
+2025-12-08 21:05:48,391 - INFO - 
+2025-12-08 21:05:48,391 - INFO - Applying time decay to disease scores...
+2025-12-08 21:05:50,491 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&risk_score=gt.0 "HTTP/2 200 OK"
+2025-12-08 21:05:50,831 - INFO -   Decay applied: {'total_checked': 13, 'decayed': 0, 'unchanged': 13, 'zeroed': 0}
+2025-12-08 21:05:50,831 - INFO - 
+2025-12-08 21:05:50,831 - INFO - Fetching articles from RSS feeds...
+2025-12-08 21:06:11,991 - INFO -   Fetched 63 articles
+2025-12-08 21:06:11,991 - INFO - 
+2025-12-08 21:06:11,991 - INFO - Filtering already processed articles...
+2025-12-08 21:06:12,295 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.who.int%2Fnews%2Fitem%2F06-12-2025-most-countries-make-progress-towards-universal-health-coverage-but-major-challenges-remain-who-world-bank-report-finds&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:12,460 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.who.int%2Fnews%2Fitem%2F05-12-2025-countries-to-reconvene-sooner-to-accelerate-progress-on-who-pathogen-access-and-benefit-sharing-system-negotiations&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:12,631 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.who.int%2Fnews%2Fitem%2F04-12-2025-new-tools-saved-a-million-lives-from-malaria-last-year-but-progress-under-threat-as-drug-resistance-rises&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:12,803 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.who.int%2Fnews%2Fitem%2F01-12-2025-who-issues-global-guideline-on-the-use-of-glp-1-medicines-in-treating-obesity&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:13,011 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.who.int%2Fnews%2Fitem%2F01-12-2025-new-prevention-tools-and-investment-in-services-essential-in-the-fight-against-aids&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:13,223 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwwwnc.cdc.gov%2Feid%2Farticle%2F31%2F14%2F24-1982_article&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:13,406 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwwwnc.cdc.gov%2Feid%2Farticle%2F31%2F11%2F24-1586_article&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:13,575 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwwwnc.cdc.gov%2Feid%2Farticle%2F31%2F11%2F25-0584_article&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:13,742 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwwwnc.cdc.gov%2Feid%2Farticle%2F31%2F11%2F25-0545_article&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:13,914 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwwwnc.cdc.gov%2Feid%2Farticle%2F31%2F11%2F25-0991_article&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:14,081 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.http%3A%2F%2Fwww.fda.gov%2Fmedical-devices%2Fmedical-device-recalls-and-early-alerts%2Fcorrection-alert-olympus-updates-use-instructions-ligating-device&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:14,273 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.http%3A%2F%2Fwww.fda.gov%2Fmedical-devices%2Fmedical-device-recalls-and-early-alerts%2Fearly-alert-glucose-monitor-sensor-issue-abbott-diabetes-care&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:14,444 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.http%3A%2F%2Fwww.fda.gov%2Fmedical-devices%2Fmedical-device-recalls-and-early-alerts%2Frecall-alert-glycar-sa-removes-pericardial-patch&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:14,651 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.http%3A%2F%2Fwww.fda.gov%2Fmedical-devices%2Fmedical-device-recalls-and-early-alerts%2Fcorrection-alert-becton-dickinson-updates-use-instructions-bd-alaris-pump-issue&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:14,831 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.http%3A%2F%2Fwww.fda.gov%2Fmedical-devices%2Fmedical-device-recalls-and-early-alerts%2Frecall-alert-balt-usa-removes-mega-ballast-distal-access-platform&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:15,033 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fkffhealthnews.org%2Fnews%2Farticle%2Fwatch-republicans-health-care-working-class-issue%2F&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:15,192 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fkffhealthnews.org%2Fnews%2Farticle%2Fcertificate-of-need-laws-north-carolina-hospital-bureaucracy-dirt-field%2F&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:15,429 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fkffhealthnews.org%2Fnews%2Farticle%2Fon-air-december-6-2025-maine-hiv-outbreak-homelessness-trump-aca-subsidies%2F&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:15,592 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fkffhealthnews.org%2Fnews%2Farticle%2Fcdc-acip-hepatitis-b-birth-dose-reversal-recommendation-rfk%2F&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:15,761 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fkffhealthnews.org%2Fnews%2Farticle%2Fthe-week-in-brief-rural-health-transformation-program-fund-transparency%2F&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:15,931 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.cmich.edu%2Fnews%2Fdetails%2Fexpanding-rural-care-mobile-health-central-goes-high-tech-with-satellite-internet&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:16,190 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.montana.edu%2Fnews%2F24971%2Fmontana-state-center-devoted-to-rural-education-celebrates-10-years&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:16,372 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.unr.edu%2Fnevada-today%2Fnews%2F2025%2Funr-med-rural-health&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:16,530 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.komu.com%2Fnews%2Fmidmissourinews%2Fhealth-desert-in-rural-mid-missouri-sees-hope-with-commitment-from-boone-health%2Farticle_486d27d2-9361-4960-a23d-cac39385bffd.html&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:16,692 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fagrilifetoday.tamu.edu%2F2025%2F12%2F03%2Ffarmhope-expands-mental-health-care-and-education-to-ag-industry%2F&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:16,862 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.iarc.who.int%2Fchanging-date-for-the-brief-report%2F%3Futm_source%3Drss%26utm_medium%3Drss%26utm_campaign%3Dchanging-date-for-the-brief-report&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:17,032 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.iarc.who.int%2Fbranches-egm-related-websites%2F%3Futm_source%3Drss%26utm_medium%3Drss%26utm_campaign%3Dbranches-egm-related-websites&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:17,223 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.iarc.who.int%2Fpost-research-branches%2F%3Futm_source%3Drss%26utm_medium%3Drss%26utm_campaign%3Dpost-research-branches&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:17,542 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.thelancet.com%2Fjournals%2Flancet%2Farticle%2FPIIS0140-6736%2825%2902322-0%2Ffulltext%3Frss%3Dyes&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:17,753 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.thelancet.com%2Fjournals%2Flancet%2Farticle%2FPIIS0140-6736%2825%2902214-7%2Ffulltext%3Frss%3Dyes&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:17,950 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.thelancet.com%2Fjournals%2Flancet%2Farticle%2FPIIS0140-6736%2825%2902304-9%2Ffulltext%3Frss%3Dyes&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:18,111 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.thelancet.com%2Fjournals%2Flancet%2Farticle%2FPIIS0140-6736%2825%2901899-9%2Ffulltext%3Frss%3Dyes&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:18,323 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.thelancet.com%2Fjournals%2Flancet%2Farticle%2FPIIS0140-6736%2825%2902326-8%2Ffulltext%3Frss%3Dyes&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:18,492 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nejm.org%2Fdoi%2Ffull%2F10.1056%2FNEJMoa2501510%3Faf%3DR%26rss%3DcurrentIssue&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:18,731 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nejm.org%2Fdoi%2Ffull%2F10.1056%2FNEJMoa2503109%3Faf%3DR%26rss%3DcurrentIssue&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:18,921 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nejm.org%2Fdoi%2Ffull%2F10.1056%2FNEJMoa2507100%3Faf%3DR%26rss%3DcurrentIssue&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:19,102 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nejm.org%2Fdoi%2Ffull%2F10.1056%2FNEJMsa2514268%3Faf%3DR%26rss%3DcurrentIssue&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:19,274 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nejm.org%2Fdoi%2Ffull%2F10.1056%2FNEJMra2306506%3Faf%3DR%26rss%3DcurrentIssue&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:19,433 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41591-025-04095-7&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:19,592 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41591-025-04149-w&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:19,782 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41591-025-04099-3&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:19,958 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41591-025-04123-6&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:20,181 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41591-025-04092-w&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:20,372 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fjournals.plos.org%2Fplosmedicine%2Farticle%3Fid%3D10.1371%2Fjournal.pmed.1004841&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:20,550 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fjournals.plos.org%2Fplosmedicine%2Farticle%3Fid%3D10.1371%2Fjournal.pmed.1004613&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:20,710 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fjournals.plos.org%2Fplosmedicine%2Farticle%3Fid%3D10.1371%2Fjournal.pmed.1004854&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:20,892 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fjournals.plos.org%2Fplosmedicine%2Farticle%3Fid%3D10.1371%2Fjournal.pmed.1004837&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:21,072 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fjournals.plos.org%2Fplosmedicine%2Farticle%3Fid%3D10.1371%2Fjournal.pmed.1004646&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:21,262 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.science.org%2Fcontent%2Farticle%2Fjournal-retracts-weed-killer-study-backed-monsanto-citing-serious-ethical-concerns&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:21,433 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.science.org%2Fcontent%2Farticle%2Fwhat-s-fuss-about-aluminum-vaccines&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:21,662 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.science.org%2Fcontent%2Farticle%2F100-years-quantum-mechanics-redefining-reality-us-center&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:21,861 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.science.org%2Fcontent%2Farticle%2Fincredible-carved-canoe-dates-back-first-settlement-islands-near-new-zealand&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:22,041 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.science.org%2Fcontent%2Farticle%2Fmedieval-volcano-may-have-indirectly-sparked-europe-s-black-death&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:22,240 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.sciencedaily.com%2Freleases%2F2025%2F12%2F251208014623.htm&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:22,413 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.sciencedaily.com%2Freleases%2F2025%2F12%2F251207031345.htm&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:22,578 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.sciencedaily.com%2Freleases%2F2025%2F12%2F251207031343.htm&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:22,991 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.sciencedaily.com%2Freleases%2F2025%2F12%2F251207031339.htm&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:23,172 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.sciencedaily.com%2Freleases%2F2025%2F12%2F251207031338.htm&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:23,361 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.statnews.com%2F2025%2F12%2F08%2Fprescription-drug-cost-explosion-ghost-rates-cigna-rebate-guarantees-health-care-inc%2F%3Futm_campaign%3Drss&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:23,590 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.statnews.com%2F2025%2F12%2F08%2Fbiotech-news-wave-rna-drug-cuts-fat%2F%3Futm_campaign%3Drss&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:23,811 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.statnews.com%2F2025%2F12%2F08%2Fhealth-news-rfk-jr-acip-vaccine-panel-against-evidence%2F%3Futm_campaign%3Drss&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:23,993 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.statnews.com%2F2025%2F12%2F08%2Fstructure-obesity-oral-small-molecule-aleniglipron-side-effects%2F%3Futm_campaign%3Drss&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:24,216 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.statnews.com%2Fpharmalot%2F2025%2F12%2F08%2Fchina-pfizer-jnj-lilly-glp1-dyne-kymera-recursion-mail%2F%3Futm_campaign%3Drss&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:24,219 - INFO -   New articles: 49, Skipped: 14
+2025-12-08 21:06:24,220 - INFO - 
+2025-12-08 21:06:24,221 - INFO - Processing 49 articles...
+2025-12-08 21:06:24,221 - INFO -   [1/49] WHO News
+2025-12-08 21:06:24,222 - INFO -     Processing: Most countries make progress towards universal health covera...
+2025-12-08 21:06:24,851 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:06:26,210 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:06:26,223 - INFO -       Found 0 signals
+2025-12-08 21:06:26,230 - INFO -   [2/49] WHO News
+2025-12-08 21:06:26,231 - INFO -     Processing: Countries to reconvene sooner to accelerate progress on WHO ...
+2025-12-08 21:06:26,232 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:06:27,977 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:06:27,992 - INFO -       Found 1 signals
+2025-12-08 21:06:29,658 - INFO -       Matched: Pandemic -> MG31 - - - - - Acute pain
+2025-12-08 21:06:29,658 - INFO -       MCDA Score: 0.0000 -> 0.2257 (Unverified Signal)
+2025-12-08 21:06:29,660 - INFO -       Breakdown: Outbreak=0.057, Severity=0.155, Impact=0.410, Quality=0.742
+2025-12-08 21:06:29,971 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&icd_code=eq.MG31&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:30,150 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals "HTTP/2 201 Created"
+2025-12-08 21:06:30,342 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&id=eq.10c65106-4491-48e8-9464-dba2c6407abe "HTTP/2 200 OK"
+2025-12-08 21:06:30,531 - INFO - HTTP Request: PATCH https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?id=eq.10c65106-4491-48e8-9464-dba2c6407abe "HTTP/2 200 OK"
+2025-12-08 21:06:30,712 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/score_history "HTTP/2 201 Created"
+2025-12-08 21:06:30,712 - INFO -   [3/49] WHO News
+2025-12-08 21:06:30,712 - INFO -     Processing: New tools saved a million lives from malaria last year but p...
+2025-12-08 21:06:30,712 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:06:32,219 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:06:32,220 - INFO -       Found 1 signals
+2025-12-08 21:06:32,221 - INFO -       Matched: Malaria -> XN5FW - - - - - - Plasmodium
+2025-12-08 21:06:32,221 - INFO -       MCDA Score: 0.0000 -> 0.2202 (Unverified Signal)
+2025-12-08 21:06:32,222 - INFO -       Breakdown: Outbreak=0.056, Severity=0.155, Impact=0.410, Quality=0.692
+2025-12-08 21:06:32,381 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&icd_code=eq.XN5FW&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:06:32,606 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals "HTTP/2 201 Created"
+2025-12-08 21:06:32,777 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&id=eq.6c5c0649-2e6d-4027-bfb3-e51fe30ab756 "HTTP/2 200 OK"
+2025-12-08 21:06:32,941 - INFO - HTTP Request: PATCH https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?id=eq.6c5c0649-2e6d-4027-bfb3-e51fe30ab756 "HTTP/2 200 OK"
+2025-12-08 21:06:33,110 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/score_history "HTTP/2 201 Created"
+2025-12-08 21:06:33,111 - INFO -   [4/49] CDC Emerging Infectious Diseases
+2025-12-08 21:06:33,111 - INFO -     Processing: Haematospirillum jordaniae Infections after Recreational Exp...
+2025-12-08 21:06:33,112 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:06:35,092 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:06:35,092 - INFO -       Found 1 signals
+2025-12-08 21:06:35,275 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:06:56,836 - INFO - ============================================================
+2025-12-08 21:06:56,838 - INFO - Disease Detection Pipeline (5-Layer Risk Assessment)
+2025-12-08 21:06:56,838 - INFO - ============================================================
+2025-12-08 21:06:56,838 - INFO - Started at: 2025-12-08 21:06:56
+2025-12-08 21:06:56,838 - INFO - 
+2025-12-08 21:06:56,838 - INFO - Engines: Extraction + Normalization + 5-Layer Scoring
+2025-12-08 21:06:56,840 - INFO -   Layer 1: Credibility (RELIANCE)
+2025-12-08 21:06:56,840 - INFO -   Layer 2: Bayesian Risk Assessment
+2025-12-08 21:06:56,840 - INFO -   Layer 3: MCDA/AHP Final Scoring
+2025-12-08 21:06:56,840 - INFO -   Layer 4: Phase-Aware Time Decay
+2025-12-08 21:06:56,840 - INFO -   Layer 5: Spatial Clustering (DBSCAN)
+2025-12-08 21:06:56,841 - INFO - 
+2025-12-08 21:06:56,841 - INFO - Applying time decay to disease scores...
+2025-12-08 21:06:57,774 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&risk_score=gt.0 "HTTP/2 200 OK"
+2025-12-08 21:06:57,778 - INFO -   Decay applied: {'total_checked': 15, 'decayed': 0, 'unchanged': 15, 'zeroed': 0}
+2025-12-08 21:06:57,778 - INFO - 
+2025-12-08 21:06:57,779 - INFO - Fetching articles from RSS feeds...
+2025-12-08 21:07:15,002 - INFO -   Fetched 13 articles
+2025-12-08 21:07:15,002 - INFO - 
+2025-12-08 21:07:15,002 - INFO - Filtering already processed articles...
+2025-12-08 21:07:15,500 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.who.int%2Fnews%2Fitem%2F06-12-2025-most-countries-make-progress-towards-universal-health-coverage-but-major-challenges-remain-who-world-bank-report-finds&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:15,671 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwwwnc.cdc.gov%2Feid%2Farticle%2F31%2F14%2F24-1982_article&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:15,872 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.http%3A%2F%2Fwww.fda.gov%2Fmedical-devices%2Fmedical-device-recalls-and-early-alerts%2Fcorrection-alert-olympus-updates-use-instructions-ligating-device&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:16,042 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fkffhealthnews.org%2Fnews%2Farticle%2Fwatch-republicans-health-care-working-class-issue%2F&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:16,212 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.cmich.edu%2Fnews%2Fdetails%2Fexpanding-rural-care-mobile-health-central-goes-high-tech-with-satellite-internet&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:16,372 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.iarc.who.int%2Fchanging-date-for-the-brief-report%2F%3Futm_source%3Drss%26utm_medium%3Drss%26utm_campaign%3Dchanging-date-for-the-brief-report&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:16,553 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.thelancet.com%2Fjournals%2Flancet%2Farticle%2FPIIS0140-6736%2825%2902322-0%2Ffulltext%3Frss%3Dyes&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:16,753 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nejm.org%2Fdoi%2Ffull%2F10.1056%2FNEJMoa2501510%3Faf%3DR%26rss%3DcurrentIssue&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:17,001 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41591-025-04095-7&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:17,161 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fjournals.plos.org%2Fplosmedicine%2Farticle%3Fid%3D10.1371%2Fjournal.pmed.1004841&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:17,371 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.science.org%2Fcontent%2Farticle%2Fjournal-retracts-weed-killer-study-backed-monsanto-citing-serious-ethical-concerns&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:17,551 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.sciencedaily.com%2Freleases%2F2025%2F12%2F251208014623.htm&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:17,721 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals?select=id&article_url=eq.https%3A%2F%2Fwww.statnews.com%2F2025%2F12%2F08%2Fprescription-drug-cost-explosion-ghost-rates-cigna-rebate-guarantees-health-care-inc%2F%3Futm_campaign%3Drss&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:17,721 - INFO -   New articles: 10, Skipped: 3
+2025-12-08 21:07:17,721 - INFO - 
+2025-12-08 21:07:17,721 - INFO - Processing 10 articles...
+2025-12-08 21:07:17,721 - INFO -   [1/10] WHO News
+2025-12-08 21:07:17,721 - INFO -     Processing: Most countries make progress towards universal health covera...
+2025-12-08 21:07:18,341 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:19,602 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:19,602 - INFO -       Found 0 signals
+2025-12-08 21:07:19,602 - INFO -   [2/10] FDA MedWatch Safety Alerts
+2025-12-08 21:07:19,602 - INFO -     Processing: Correction Alert: Olympus Updates Use Instructions for Ligat...
+2025-12-08 21:07:19,602 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:21,251 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:21,253 - INFO -       Not health related (confidence: 0.0)
+2025-12-08 21:07:21,253 - INFO -   [3/10] KFF Health News
+2025-12-08 21:07:21,253 - INFO -     Processing: Watch: What Do Republicans Really Want on Health Care?...
+2025-12-08 21:07:21,258 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:22,152 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:22,155 - INFO -       Not health related (confidence: 0.95)
+2025-12-08 21:07:22,155 - INFO -   [4/10] Rural Health Info - Access
+2025-12-08 21:07:22,156 - INFO -     Processing: Expanding Rural Care: Mobile Health Central Goes High-Tech w...
+2025-12-08 21:07:22,156 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:23,011 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:23,011 - INFO -       Not health related (confidence: 0.2)
+2025-12-08 21:07:23,011 - INFO -   [5/10] IARC News
+2025-12-08 21:07:23,011 - INFO -     Processing: CHANGING DATE FOR THE BRIEF REPORT...
+2025-12-08 21:07:23,011 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:23,951 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:23,961 - INFO -       Not health related (confidence: 0.1)
+2025-12-08 21:07:23,962 - INFO -   [6/10] The Lancet
+2025-12-08 21:07:23,962 - INFO -     Processing: [Editorial] Ultra-processed foods: time to put health before...
+2025-12-08 21:07:23,964 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:25,551 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:25,551 - INFO -       Not health related (confidence: 0.0)
+2025-12-08 21:07:25,551 - INFO -   [7/10] New England Journal of Medicine
+2025-12-08 21:07:25,551 - INFO -     Processing: Trial of Pegcetacoplan in C3 Glomerulopathy and Immune-Compl...
+2025-12-08 21:07:25,551 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:27,646 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:27,650 - INFO -       Found 2 signals
+2025-12-08 21:07:28,276 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:30,382 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:30,396 - INFO -       Matched: C3 Glomerulopathy -> MF8Y - - - - Other specified clinical findings 
+2025-12-08 21:07:30,396 - INFO -       MCDA Score: 0.0000 -> 0.2198 (Unverified Signal)
+2025-12-08 21:07:30,396 - INFO -       Breakdown: Outbreak=0.056, Severity=0.155, Impact=0.410, Quality=0.688
+2025-12-08 21:07:30,861 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&icd_code=eq.MF8Y&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:31,061 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals "HTTP/2 201 Created"
+2025-12-08 21:07:31,235 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&id=eq.4c4e7d30-43b5-4c50-92e4-09c4c562f7d7 "HTTP/2 200 OK"
+2025-12-08 21:07:31,682 - INFO - HTTP Request: PATCH https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?id=eq.4c4e7d30-43b5-4c50-92e4-09c4c562f7d7 "HTTP/2 200 OK"
+2025-12-08 21:07:32,181 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/score_history "HTTP/2 201 Created"
+2025-12-08 21:07:32,341 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:35,628 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:35,630 - INFO -       Could not match disease: Immune-Complex MPGN
+2025-12-08 21:07:35,645 - INFO -   [8/10] Nature Medicine
+2025-12-08 21:07:35,645 - INFO -     Processing: A lifespan clock tells the biology of time...
+2025-12-08 21:07:35,645 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:37,536 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:37,538 - INFO -       Found 1 signals
+2025-12-08 21:07:37,573 - INFO -       Matched: disease -> XM1F53 - - - - - - Diastase
+2025-12-08 21:07:37,574 - INFO -       MCDA Score: 0.0000 -> 0.2193 (Unverified Signal)
+2025-12-08 21:07:37,574 - INFO -       Breakdown: Outbreak=0.056, Severity=0.155, Impact=0.410, Quality=0.684
+2025-12-08 21:07:38,212 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&icd_code=eq.XM1F53&limit=1 "HTTP/2 200 OK"
+2025-12-08 21:07:38,421 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/news_signals "HTTP/2 201 Created"
+2025-12-08 21:07:38,592 - INFO - HTTP Request: GET https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?select=%2A&id=eq.d2146777-3790-4847-8e73-6fe5eb3a9714 "HTTP/2 200 OK"
+2025-12-08 21:07:38,780 - INFO - HTTP Request: PATCH https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/diseases?id=eq.d2146777-3790-4847-8e73-6fe5eb3a9714 "HTTP/2 200 OK"
+2025-12-08 21:07:38,952 - INFO - HTTP Request: POST https://ysctincyngbpdypmxqjb.supabase.co/rest/v1/score_history "HTTP/2 201 Created"
+2025-12-08 21:07:38,960 - INFO -   [9/10] Science Magazine News
+2025-12-08 21:07:38,961 - INFO -     Processing: Journal retracts weed killer study backed by Monsanto, citin...
+2025-12-08 21:07:38,961 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:39,892 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:39,896 - INFO -       Not health related (confidence: 0.95)
+2025-12-08 21:07:39,896 - INFO -   [10/10] STAT News
+2025-12-08 21:07:39,896 - INFO -     Processing: STAT+: Rx cost explosion, ghost rates, and Cigna’s rebate gu...
+2025-12-08 21:07:39,896 - INFO - AFC is enabled with max remote calls: 10.
+2025-12-08 21:07:40,782 - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-12-08 21:07:40,789 - INFO -       Not health related (confidence: 0.95)
+2025-12-08 21:07:40,789 - INFO - 
+2025-12-08 21:07:40,790 - INFO - ============================================================
+2025-12-08 21:07:40,790 - INFO - Pipeline Summary
+2025-12-08 21:07:40,790 - INFO - ============================================================
+2025-12-08 21:07:40,790 - INFO - Duration: 44.0 seconds
+2025-12-08 21:07:40,790 - INFO - Articles fetched: 13
+2025-12-08 21:07:40,792 - INFO - Articles processed: 10
+2025-12-08 21:07:40,792 - INFO - Articles skipped: 3
+2025-12-08 21:07:40,792 - INFO - Signals extracted: 2
+2025-12-08 21:07:40,792 - INFO - Signals matched: 2
+2025-12-08 21:07:40,792 - INFO - Signals unmatched: 1
+2025-12-08 21:07:40,793 - INFO - Diseases updated: 2
+2025-12-08 21:07:40,793 - INFO - Decay applied: 0
+2025-12-08 21:07:40,793 - INFO - Errors: 0
+2025-12-08 21:07:40,793 - INFO - ============================================================

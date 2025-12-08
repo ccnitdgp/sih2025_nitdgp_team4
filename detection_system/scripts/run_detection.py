@@ -32,6 +32,9 @@ from engines.feed_fetcher import FeedFetcher
 from engines.extraction import ExtractionEngine
 from engines.normalization import NormalizationEngine
 from engines.scoring import ScoringEngine
+from engines.credibility import CredibilityEngine
+from engines.bayesian import BayesianEngine
+from engines.clustering import ClusteringEngine
 
 
 # Set up logging
@@ -64,9 +67,14 @@ class DetectionPipeline:
         
         # Initialize engines
         self.feed_fetcher = FeedFetcher()
-        self.extraction_engine = None  # Lazy init (requires API key)
+        self.extraction_engine = None
         self.normalization_engine = NormalizationEngine()
+        
+        # 5-Layer scoring engines
         self.scoring_engine = ScoringEngine()
+        self.credibility_engine = CredibilityEngine()
+        self.bayesian_engine = BayesianEngine()
+        self.clustering_engine = ClusteringEngine()
         
         # Database client (lazy init)
         self._db = None
@@ -263,23 +271,66 @@ class DetectionPipeline:
         if self.verbose:
             logger.info(f"      Matched: {signal.disease_name} -> {disease.get('icd_code')} - {disease.get('title')[:40]}")
         
-        # Calculate new score
-        current_score = disease.get('risk_score', 0.0)
-        new_score = self.scoring_engine.calculate_score_increment(
-            current_score,
-            signal.severity,
-            signal.status,
-            article.source_credibility,
-            signal.case_count,
-            signal.death_count
+        # === 5-LAYER SCORING APPROACH ===
+        
+        # Get location info
+        location_name = locations[0]['name'] if locations else ""
+        
+        # LAYER 1: Calculate Credibility
+        signal_data = {
+            "location_name": location_name,
+            "case_count": signal.case_count,
+            "death_count": signal.death_count,
+            "time_reference": signal.time_reference
+        }
+        
+        credibility_result = self.credibility_engine.calculate_credibility(
+            source_name=article.source_name,
+            source_credibility=article.source_credibility,
+            signal_data=signal_data,
+            corroboration_count=1  # TODO: Query database for actual count
         )
         
+        # LAYER 2: Calculate Outbreak Probability (Bayesian)
+        bayesian_result = self.bayesian_engine.calculate_outbreak_probability(
+            disease_metadata=disease,
+            signal_data={
+                "case_count": signal.case_count,
+                "death_count": signal.death_count,
+                "severity": signal.severity,
+                "status": signal.status,
+                "credibility_score": credibility_result["final_credibility"]
+            },
+            location=location_name,
+            current_date=datetime.now()
+        )
+        
+        # LAYER 3: Calculate MCDA Final Score
+        disease_severity = self.scoring_engine.calculate_disease_severity_score(disease)
+        population_impact = self.scoring_engine.calculate_population_impact_score(
+            location=location_name,
+            case_count=signal.case_count
+        )
+        
+        mcda_result = self.scoring_engine.calculate_final_risk_score(
+            outbreak_probability=bayesian_result["outbreak_probability"],
+            disease_severity=disease_severity,
+            population_impact=population_impact,
+            signal_quality=credibility_result["final_credibility"],
+            spatial_cluster_bonus=0.0  # Clustering done separately
+        )
+        
+        new_score = mcda_result["final_score"]
         classification = self.scoring_engine.classify_score(new_score)
+        current_score = disease.get('risk_score', 0.0)
         
         if self.verbose:
-            logger.info(f"      Score: {current_score:.4f} -> {new_score:.4f} ({classification})")
+            logger.info(f"      MCDA Score: {current_score:.4f} -> {new_score:.4f} ({classification})")
+            logger.info(f"      Breakdown: Outbreak={bayesian_result['outbreak_probability']:.3f}, "
+                       f"Severity={disease_severity:.3f}, Impact={population_impact:.3f}, "
+                       f"Quality={credibility_result['final_credibility']:.3f}")
         
-        # Prepare result
+        # Prepare result with complete breakdown
         result = {
             "article_url": article.url,
             "article_title": article.title,
@@ -298,7 +349,14 @@ class DetectionPipeline:
             "locations": locations,
             "old_score": current_score,
             "new_score": new_score,
-            "classification": classification
+            "classification": classification,
+            "scoring_breakdown": {
+                "credibility": credibility_result["final_credibility"],
+                "outbreak_probability": bayesian_result["outbreak_probability"],
+                "disease_severity": disease_severity,
+                "population_impact": population_impact,
+                "mcda_final": new_score
+            }
         }
         
         # Save to database (if not dry run)
@@ -428,11 +486,18 @@ class DetectionPipeline:
         start_time = datetime.now()
         
         logger.info("=" * 60)
-        logger.info("Disease Detection Pipeline")
+        logger.info("Disease Detection Pipeline (5-Layer Risk Assessment)")
         logger.info("=" * 60)
         logger.info(f"Started at: {start_time.strftime('%Y-%m-%d %H:%M:%S')}")
         if self.dry_run:
             logger.info("[DRY RUN MODE - No database changes will be made]")
+        logger.info("")
+        logger.info("Engines: Extraction + Normalization + 5-Layer Scoring")
+        logger.info("  Layer 1: Credibility (RELIANCE)")
+        logger.info("  Layer 2: Bayesian Risk Assessment")
+        logger.info("  Layer 3: MCDA/AHP Final Scoring")
+        logger.info("  Layer 4: Phase-Aware Time Decay")
+        logger.info("  Layer 5: Spatial Clustering (DBSCAN)")
         logger.info("")
         
         try:

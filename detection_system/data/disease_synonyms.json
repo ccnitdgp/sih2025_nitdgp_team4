@@ -1,0 +1,103 @@
+{
+    "gastroenteritis": [
+      "stomach flu",
+      "acute gastroenteritis",
+      "viral gastroenteritis",
+      "gastroenteritis or colitis",
+      "infectious gastroenteritis",
+      "gastroenteritis without specification",
+      "stomach infection"
+    ],
+    "food poisoning": [
+      "foodborne illness",
+      "foodborne intoxication",
+      "bacterial foodborne",
+      "food intoxication",
+      "bacterial foodborne intoxications"
+    ],
+    "cholera": [
+      "vibrio cholerae",
+      "cholera outbreak",
+      "acute cholera"
+    ],
+    "dengue": [
+      "dengue fever",
+      "breakbone fever",
+      "dengue hemorrhagic fever",
+      "dengue shock syndrome"
+    ],
+    "malaria": [
+      "plasmodium",
+      "falciparum malaria",
+      "vivax malaria",
+      "malarial fever"
+    ],
+    "tuberculosis": [
+      "tb",
+      "pulmonary tuberculosis",
+      "pulmonary tb",
+      "mycobacterium tuberculosis",
+      "tubercular infection"
+    ],
+    "influenza": [
+      "flu",
+      "seasonal flu",
+      "influenza a",
+      "influenza b",
+      "h1n1",
+      "h3n2"
+    ],
+    "covid-19": [
+      "coronavirus",
+      "sars-cov-2",
+      "corona virus",
+      "covid",
+      "novel coronavirus"
+    ],
+    "typhoid": [
+      "typhoid fever",
+      "enteric fever",
+      "salmonella typhi"
+    ],
+    "hepatitis": [
+      "liver inflammation",
+      "viral hepatitis",
+      "hepatitis a",
+      "hepatitis b",
+      "hepatitis c"
+    ],
+    "measles": [
+      "rubeola",
+      "morbilli"
+    ],
+    "pneumonia": [
+      "lung infection",
+      "pneumonic infection",
+      "bacterial pneumonia",
+      "viral pneumonia"
+    ],
+    "meningitis": [
+      "brain infection",
+      "meningococcal meningitis",
+      "bacterial meningitis",
+      "viral meningitis"
+    ],
+    "ebola": [
+      "ebola virus disease",
+      "evd",
+      "ebola hemorrhagic fever"
+    ],
+    "zika": [
+      "zika virus",
+      "zika fever"
+    ],
+    "chikungunya": [
+      "chikungunya fever",
+      "chik fever"
+    ],
+    "yellow fever": [
+      "yellow jack",
+      "yellow plague"
+    ]
+  }
+  

@@ -110,6 +110,66 @@ class SupabaseClient:
         """Get score history for a specific disease"""
         response = self.client.table("score_history").select("*").eq("disease_id", str(disease_id)).order("created_at", desc=True).limit(limit).execute()
         return response.data
+    
+    # ========================================================================
+    # Corroboration Group Operations (for Layer 1)
+    # ========================================================================
+    
+    def get_corroboration_count(self, disease_id: UUID, location: str, days: int = 7) -> int:
+        """
+        Get count of sources reporting same disease in location within timeframe
+        
+        Args:
+            disease_id: Disease UUID
+            location: Location name
+            days: Time window in days
+            
+        Returns:
+            Number of unique sources
+        """
+        from datetime import timedelta
+        cutoff_date = (datetime.now() - timedelta(days=days)).isoformat()
+        
+        response = self.client.table("news_signals").select("source_name").eq(
+            "disease_id", str(disease_id)
+        ).ilike("location_name", f"%{location}%").gte("processed_at", cutoff_date).execute()
+        
+        if response.data:
+            unique_sources = len(set(s["source_name"] for s in response.data))
+            return unique_sources
+        
+        return 1
+    
+    def insert_corroboration_group(self, group_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Insert a corroboration group"""
+        response = self.client.table("corroboration_groups").insert(group_data).execute()
+        return response.data[0] if response.data else None
+    
+    # ========================================================================
+    # Spatial Cluster Operations (for Layer 5)
+    # ========================================================================
+    
+    def insert_spatial_cluster(self, cluster_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Insert a spatial cluster"""
+        response = self.client.table("spatial_clusters").insert(cluster_data).execute()
+        return response.data[0] if response.data else None
+    
+    def get_recent_signals_for_clustering(
+        self,
+        disease_id: UUID,
+        days: int = 30
+    ) -> List[Dict[str, Any]]:
+        """Get recent signals with coordinates for clustering analysis"""
+        from datetime import timedelta
+        cutoff_date = (datetime.now() - timedelta(days=days)).isoformat()
+        
+        response = self.client.table("news_signals").select(
+            "*"
+        ).eq("disease_id", str(disease_id)).gte(
+            "processed_at", cutoff_date
+        ).not_.is_("latitude", "null").not_.is_("longitude", "null").execute()
+        
+        return response.data
 
 
 # Create a singleton instance

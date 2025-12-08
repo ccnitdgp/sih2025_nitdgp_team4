@@ -11,6 +11,7 @@ import os
 import sys
 from typing import Optional, List, Dict, Tuple
 import re
+import json
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -19,12 +20,15 @@ from rapidfuzz import fuzz, process
 from geopy.geocoders import Nominatim
 from geopy.extra.rate_limiter import RateLimiter
 from geopy.exc import GeocoderTimedOut, GeocoderServiceError
+from google import genai
+from google.genai import types
 
 from config import (
     FUZZY_MATCH_THRESHOLD,
     GEOCODING_USER_AGENT,
     GEOCODING_TIMEOUT,
-    GEOCODING_RATE_LIMIT
+    GEOCODING_RATE_LIMIT,
+    GEMINI_API_KEY
 )
 from models.schemas import Location, DiseaseSignal
 
@@ -45,6 +49,7 @@ class NormalizationEngine:
         self.disease_data = disease_data
         self.disease_lookup = {}  # title_clean -> disease record
         self.disease_titles = []  # List of all clean titles for fuzzy matching
+        self.synonyms = {}  # Disease synonyms for enhanced matching
         
         # Initialize geocoder
         self.geolocator = Nominatim(
@@ -56,8 +61,20 @@ class NormalizationEngine:
             min_delay_seconds=GEOCODING_RATE_LIMIT
         )
         
-        # Cache for geocoding results
-        self.geocache = {}
+        # Caches
+        self.geocache = {}  # Geocoding results cache
+        self.icd_cache = {}  # Gemini ICD-11 lookup cache
+        
+        # Gemini client for ICD-11 fallback
+        self.gemini_client = None
+        if GEMINI_API_KEY:
+            try:
+                self.gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+            except:
+                self.gemini_client = None
+        
+        # Load synonyms
+        self._load_synonyms()
         
         # Build disease lookup if data provided
         if self.disease_data:
@@ -88,6 +105,26 @@ class NormalizationEngine:
         self.disease_data = df.to_dict('records')
         self._build_disease_lookup()
         print(f"Loaded {len(self.disease_data)} diseases")
+    
+    def _load_synonyms(self):
+        """Load disease synonyms from JSON file"""
+        synonyms_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "data",
+            "disease_synonyms.json"
+        )
+        
+        if os.path.exists(synonyms_path):
+            try:
+                with open(synonyms_path, 'r', encoding='utf-8') as f:
+                    self.synonyms = json.load(f)
+                print(f"Loaded synonyms for {len(self.synonyms)} diseases")
+            except Exception as e:
+                print(f"Error loading synonyms: {e}")
+                self.synonyms = {}
+        else:
+            print(f"Synonyms file not found at {synonyms_path}")
+            self.synonyms = {}
     
     def _build_disease_lookup(self):
         """Build lookup dictionaries for fast disease matching"""
@@ -142,6 +179,10 @@ class NormalizationEngine:
         if clean and clean not in variants:
             variants.append(clean)
         
+        # Add synonyms from JSON file
+        if clean in self.synonyms:
+            variants.extend(self.synonyms[clean])
+        
         # Add common prefixes for better matching
         prefixes = ["acute", "chronic", "primary", "secondary"]
         for prefix in prefixes:
@@ -164,10 +205,10 @@ class NormalizationEngine:
         
         Uses multi-tier matching with search variants:
         1. Exact match on original name
-        2. Exact match on variants (acute/chronic prefixes)
+        2. Exact match on variants (synonyms + prefixes)
         3. Exact match on aliases
-        4. Fuzzy match (85% threshold)
-        5. Fuzzy match on variants
+        4. Fuzzy match (75% threshold for better coverage)
+        5. Gemini + Google Search fallback
         
         Args:
             disease_name: Disease name to normalize
@@ -182,7 +223,7 @@ class NormalizationEngine:
         
         aliases = aliases or []
         
-        # Generate search variants
+        # Generate search variants (includes synonyms)
         search_terms = self._get_search_variants(disease_name)
         search_terms.extend(aliases)
         
@@ -190,16 +231,54 @@ class NormalizationEngine:
         for term in search_terms:
             clean_term = self._clean_title(term)
             if clean_term in self.disease_lookup:
-                return self.disease_lookup[clean_term]
+                match = self.disease_lookup[clean_term]
+                # Check if it has a valid ICD code
+                if self._has_valid_icd_code(match):
+                    return match
         
-        # If no exact match, try fuzzy matching
+        # If no exact match with valid ICD, try fuzzy matching with lower threshold (75%)
+        best_match = None
         for term in search_terms:
             clean_term = self._clean_title(term)
-            match = self._fuzzy_match(clean_term)
-            if match:
+            match = self._fuzzy_match(clean_term, threshold=75)
+            if match and self._has_valid_icd_code(match):
                 return match
+            elif match and not best_match:
+                # Keep best match even if no ICD code (for fallback)
+                best_match = match
+        
+        # If we have a match but no valid ICD code, try Gemini fallback
+        if best_match:
+            print(f"  Found '{best_match.get('title')}' but no valid ICD code, trying Gemini fallback...")
+            gemini_result = self._gemini_icd_fallback(disease_name)
+            if gemini_result:
+                return gemini_result
+            # Return the match anyway (at least we have the title)
+            return best_match
+        
+        # Last resort: Try Gemini + Google Search fallback
+        gemini_result = self._gemini_icd_fallback(disease_name)
+        if gemini_result:
+            return gemini_result
         
         return None
+    
+    def _has_valid_icd_code(self, disease: Dict) -> bool:
+        """
+        Check if disease has a valid ICD-11 code
+        
+        Args:
+            disease: Disease dictionary
+            
+        Returns:
+            True if has valid ICD code
+        """
+        icd_code = disease.get('icd_code')
+        if not icd_code:
+            return False
+        
+        icd_str = str(icd_code).strip()
+        return icd_str not in ['', 'nan', 'None', 'null']
     
     def _fuzzy_match(self, query: str, threshold: int = None) -> Optional[Dict]:
         """
@@ -260,6 +339,110 @@ class NormalizationEngine:
                 matched.append((disease, score))
         
         return matched
+    
+    def _gemini_icd_fallback(self, disease_name: str) -> Optional[Dict]:
+        """
+        Use Gemini + Google Search to find ICD-11 code as fallback
+        
+        Args:
+            disease_name: Disease name to look up
+            
+        Returns:
+            Disease dictionary if found, None otherwise
+        """
+        if not self.gemini_client:
+            print(f"  ⚠ Gemini fallback not available (no API key)")
+            return None
+        
+        # Check cache first
+        cache_key = disease_name.lower()
+        if cache_key in self.icd_cache:
+            return self.icd_cache[cache_key]
+        
+        try:
+            print(f"  🔍 Gemini fallback searching for: {disease_name}")
+            
+            # Build prompt for Gemini
+            prompt = f"""What is the most common ICD-11 code for the disease '{disease_name}'?
+
+Search the web for the answer. Return ONLY the ICD-11 code (e.g., '1A40', '1E32', '1D20') without any explanation.
+
+If the disease can have multiple codes, return the most general/common one.
+If you cannot find a code, return 'NOT_FOUND'.
+
+Examples:
+- Gastroenteritis → 1A40
+- Cholera → 1A00
+- Dengue fever → 1D20
+- Influenza → 1E32
+- Viral flu → 1E32"""
+            
+            # Create content for Gemini
+            contents = [
+                types.Content(
+                    role="user",
+                    parts=[types.Part.from_text(text=prompt)],
+                ),
+            ]
+            
+            # Configure with Google Search tool
+            tools = [types.Tool(googleSearch=types.GoogleSearch())]
+            generate_content_config = types.GenerateContentConfig(
+                temperature=0.1,
+                tools=tools,
+                max_output_tokens=100,
+            )
+            
+            # Generate response using flash-lite model
+            response = self.gemini_client.models.generate_content(
+                model="gemini-2.0-flash-exp",
+                contents=contents,
+                config=generate_content_config,
+            )
+            
+            # Parse response
+            icd_code = response.text.strip()
+            
+            # Clean up response (remove markdown, extra text)
+            lines = icd_code.split('\n')
+            for line in lines:
+                line = line.strip().strip('`').strip()
+                # Look for ICD code pattern (alphanumeric, 3-8 chars)
+                if line and len(line) >= 3 and len(line) <= 8 and line[0].isdigit():
+                    icd_code = line
+                    break
+            
+            icd_code = icd_code.strip('`').strip()
+            
+            print(f"  📝 Gemini returned: {icd_code}")
+            
+            # Validate it looks like an ICD code
+            if icd_code and icd_code != 'NOT_FOUND' and len(icd_code) >= 3 and len(icd_code) <= 10:
+                # Try to find this ICD code in our database
+                for disease in self.disease_data:
+                    db_icd = str(disease.get('icd_code', '')).strip()
+                    if db_icd == icd_code:
+                        # Cache and return
+                        self.icd_cache[cache_key] = disease
+                        print(f"  ✓ Gemini fallback SUCCESS: {disease_name} → {icd_code} ({disease.get('title', '')})")
+                        return disease
+                
+                # If code not in database, create a minimal record
+                fallback_disease = {
+                    'icd_code': icd_code,
+                    'title': disease_name,
+                    'title_clean': self._clean_title(disease_name)
+                }
+                self.icd_cache[cache_key] = fallback_disease
+                print(f"  ⚠ Gemini found code {icd_code} but not in local database: {disease_name}")
+                return fallback_disease
+                
+        except Exception as e:
+            print(f"  ❌ Gemini fallback error for '{disease_name}': {str(e)}")
+        
+        # Cache null result to avoid repeated lookups
+        self.icd_cache[cache_key] = None
+        return None
     
     # ========================================================================
     # Location Normalization (Geocoding)

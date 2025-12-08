@@ -1,11 +1,14 @@
 """
-Scoring Engine
-Calculates and updates disease risk scores based on signals
+Scoring Engine (Enhanced with MCDA/AHP - Layer 3)
+Calculates and updates disease risk scores using Multi-Criteria Decision Analysis
 
 This engine implements:
-1. Score increment when new signals are detected
-2. Time decay when no new signals are found
-3. Score history tracking for auditing
+1. MCDA/AHP weighted risk scoring (4 criteria)
+2. Integration with Bayesian and Credibility engines
+3. Time decay when no new signals are found
+4. Score history tracking for auditing
+
+Based on: INFORM Epidemic Risk Index + WHO RRA Framework
 """
 
 import os
@@ -32,13 +35,17 @@ SCORE_CLASSIFICATIONS = {
 
 class ScoringEngine:
     """
-    Calculates and manages disease risk scores using research-based methods
+    Calculates and manages disease risk scores using MCDA/AHP methodology
     
-    Approach:
-    1. Use existing source credibility (from RSS feeds)
-    2. Calculate signal quality (completeness)
-    3. Bayesian-inspired risk calculation
-    4. Phase-aware time decay
+    MCDA Criteria (Analytical Hierarchy Process):
+    1. Outbreak Probability (40%) - from Bayesian engine
+    2. Disease Severity (30%) - from CFR, R0, transmissibility
+    3. Population Impact (20%) - population density, healthcare capacity
+    4. Signal Quality (10%) - from credibility engine
+    
+    Plus:
+    - Phase-aware time decay
+    - Spatial clustering bonus
     """
     
     def __init__(self, decay_days: int = None, decay_rate: float = None):
@@ -51,6 +58,14 @@ class ScoringEngine:
         """
         self.decay_days = decay_days or DECAY_DAYS
         self.decay_rate = decay_rate or DECAY_RATE
+        
+        # MCDA/AHP Weights (sum to 1.0)
+        self.mcda_weights = {
+            "outbreak_probability": 0.40,  # Most important
+            "disease_severity": 0.30,      # Disease characteristics
+            "population_impact": 0.20,     # Affected population
+            "signal_quality": 0.10         # Information quality
+        }
         
         # Severity weights (based on WHO RRA framework)
         self.severity_weights = {
@@ -75,6 +90,155 @@ class ScoringEngine:
             "endemic": 0.15,        # Endemic regions
             "default": 0.10         # Default baseline
         }
+    
+    # ========================================================================
+    # MCDA/AHP Final Risk Score Calculation (NEW - Layer 3)
+    # ========================================================================
+    
+    def calculate_final_risk_score(
+        self,
+        outbreak_probability: float,
+        disease_severity: float,
+        population_impact: float,
+        signal_quality: float,
+        spatial_cluster_bonus: float = 0.0
+    ) -> Dict:
+        """
+        Calculate final risk score using MCDA weighted combination
+        
+        Formula:
+        risk = (outbreak_prob × 0.40) + (severity × 0.30) + 
+               (impact × 0.20) + (quality × 0.10)
+        
+        Then apply spatial clustering bonus
+        
+        Args:
+            outbreak_probability: From Bayesian engine (0.0-1.0)
+            disease_severity: From CFR/R0/transmissibility (0.0-1.0)
+            population_impact: Population factors (0.0-1.0)
+            signal_quality: From credibility engine (0.0-1.0)
+            spatial_cluster_bonus: Bonus from clustering (0.0-0.15)
+            
+        Returns:
+            Dictionary with final score and breakdown
+        """
+        # Calculate base MCDA score
+        base_score = (
+            outbreak_probability * self.mcda_weights["outbreak_probability"] +
+            disease_severity * self.mcda_weights["disease_severity"] +
+            population_impact * self.mcda_weights["population_impact"] +
+            signal_quality * self.mcda_weights["signal_quality"]
+        )
+        
+        # Apply spatial clustering bonus
+        final_score = min(1.0, base_score * (1.0 + spatial_cluster_bonus))
+        
+        return {
+            "final_score": round(final_score, 4),
+            "base_score": round(base_score, 4),
+            "breakdown": {
+                "outbreak_probability": round(outbreak_probability, 4),
+                "disease_severity": round(disease_severity, 4),
+                "population_impact": round(population_impact, 4),
+                "signal_quality": round(signal_quality, 4),
+                "spatial_cluster_bonus": round(spatial_cluster_bonus, 4)
+            },
+            "weights": self.mcda_weights
+        }
+    
+    def calculate_disease_severity_score(
+        self,
+        disease_metadata: Dict
+    ) -> float:
+        """
+        Calculate disease severity score from metadata
+        
+        Formula: (CFR/max_cfr × 0.5) + (R0/max_r0 × 0.3) + (transmissibility × 0.2)
+        
+        Args:
+            disease_metadata: Disease metadata (CFR, R0, transmissibility)
+            
+        Returns:
+            Severity score (0.0-1.0)
+        """
+        # Default values if metadata not available
+        cfr = disease_metadata.get('cfr', 0.01) or 0.01
+        r0_min = disease_metadata.get('r0_min', 1.0) or 1.0
+        r0_max = disease_metadata.get('r0_max', 2.0) or 2.0
+        transmissibility = disease_metadata.get('transmissibility', 0.5) or 0.5
+        
+        # Calculate average R0
+        r0_avg = (r0_min + r0_max) / 2.0
+        
+        # Normalize components (using reasonable maximums)
+        max_cfr = 0.50  # 50% CFR is extremely high
+        max_r0 = 10.0   # R0 of 10 is very high (measles-level)
+        
+        cfr_component = min(cfr / max_cfr, 1.0) * 0.5
+        r0_component = min(r0_avg / max_r0, 1.0) * 0.3
+        trans_component = transmissibility * 0.2
+        
+        severity_score = cfr_component + r0_component + trans_component
+        
+        return min(severity_score, 1.0)
+    
+    def calculate_population_impact_score(
+        self,
+        location: str = "",
+        case_count: Optional[int] = None
+    ) -> float:
+        """
+        Calculate population impact score
+        
+        Factors:
+        - Population density (estimated from location type)
+        - Healthcare capacity (estimated from region)
+        - Case count magnitude
+        
+        Args:
+            location: Location name
+            case_count: Number of cases
+            
+        Returns:
+            Impact score (0.0-1.0)
+        """
+        impact = 0.5  # Default baseline
+        
+        # Estimate population density from location
+        location_lower = location.lower()
+        
+        if any(city in location_lower for city in ['city', 'urban', 'metro', 'mumbai', 'delhi', 'lagos', 'dhaka']):
+            density_factor = 0.8  # Urban area
+        elif any(term in location_lower for term in ['rural', 'village']):
+            density_factor = 0.3  # Rural area
+        else:
+            density_factor = 0.5  # Unknown/mixed
+        
+        # Estimate healthcare capacity from region
+        if any(region in location_lower for region in ['usa', 'uk', 'europe', 'japan', 'singapore']):
+            healthcare_factor = 0.9  # Good healthcare
+        elif any(region in location_lower for region in ['africa', 'south asia', 'southeast asia']):
+            healthcare_factor = 0.4  # Limited healthcare
+        else:
+            healthcare_factor = 0.6  # Moderate healthcare
+        
+        # Case count magnitude
+        if case_count and case_count > 0:
+            if case_count >= 1000:
+                case_factor = 1.0
+            elif case_count >= 100:
+                case_factor = 0.7
+            elif case_count >= 10:
+                case_factor = 0.4
+            else:
+                case_factor = 0.2
+        else:
+            case_factor = 0.3
+        
+        # Combine factors
+        impact = (density_factor * 0.4 + (1.0 - healthcare_factor) * 0.3 + case_factor * 0.3)
+        
+        return min(impact, 1.0)
     
     # ========================================================================
     # Score Classification

@@ -23,17 +23,19 @@ from models.schemas import Article, ExtractionResult, DiseaseSignal, Location
 
 
 # System prompt for disease extraction
-SYSTEM_PROMPT = """You are an expert epidemiological analyst specializing in extracting disease outbreak information from news articles.
+SYSTEM_PROMPT = """You are an expert epidemiological analyst specializing in extracting disease outbreak information from news articles and health reports.
 
-Your task is to analyze news articles and extract structured information about disease outbreaks, health emergencies, and epidemiological events.
+Your task is to analyze text and extract structured information about disease outbreaks, health emergencies, and epidemiological events.
 
 IMPORTANT RULES:
-1. Only extract information explicitly mentioned in the article
-2. If information is not mentioned, use null/empty values
-3. Be conservative with severity assessments - only mark as "critical" if explicitly stated
-4. Extract ALL diseases mentioned, even if briefly
-5. Extract ALL locations mentioned in relation to diseases
-6. If no disease-related information is found, set is_health_related to false
+1. If a disease name is explicitly mentioned, use that exact name
+2. If only symptoms are mentioned (e.g., "fever, vomiting, stomach ache"), infer the most likely disease(s) based on the symptom pattern
+3. For symptom-based inputs, use common disease names that match the symptoms (e.g., "Dengue fever", "Gastroenteritis", "Food poisoning")
+4. If information is not mentioned, use null/empty values
+5. Be conservative with severity assessments - only mark as "critical" if explicitly stated
+6. Extract ALL diseases mentioned or inferred, even if briefly
+7. Extract ALL locations mentioned in relation to diseases or symptoms
+8. If no disease-related information is found, set is_health_related to false
 
 OUTPUT FORMAT (JSON):
 {
@@ -75,7 +77,7 @@ STATUS GUIDELINES:
 
 # Few-shot examples for better extraction
 FEW_SHOT_EXAMPLES = """
-EXAMPLE 1:
+EXAMPLE 1 - NEWS ARTICLE:
 Article: "WHO reports 150 new cholera cases in Lagos, Nigeria over the past week, with 12 deaths. Emergency response teams have been deployed."
 Output:
 {
@@ -96,37 +98,60 @@ Output:
     "confidence": 0.95
 }
 
-EXAMPLE 2:
-Article: "New study shows promising results for malaria vaccine in clinical trials conducted in Kenya."
+EXAMPLE 2 - SYMPTOM DESCRIPTION:
+Article: "Patient visited Maharashtra 3 days ago for a wedding. Since then experiencing high fever, severe stomach ache, vomiting, and diarrhea."
 Output:
 {
     "is_health_related": true,
     "signals": [
         {
-            "disease_name": "Malaria",
-            "disease_aliases": ["malaria vaccine"],
-            "locations": [{"name": "Kenya", "type": "country", "country": "Kenya"}],
-            "severity": "low",
-            "case_count": null,
+            "disease_name": "Gastroenteritis",
+            "disease_aliases": ["acute gastroenteritis", "stomach flu"],
+            "locations": [{"name": "Maharashtra", "type": "state", "country": "India"}],
+            "severity": "medium",
+            "case_count": 1,
             "death_count": null,
             "status": "suspected",
-            "time_reference": "",
-            "key_phrases": ["clinical trials", "promising results"]
+            "time_reference": "3 days ago",
+            "key_phrases": ["high fever", "stomach ache", "vomiting", "diarrhea"]
+        },
+        {
+            "disease_name": "Food poisoning",
+            "disease_aliases": ["foodborne illness"],
+            "locations": [{"name": "Maharashtra", "type": "state", "country": "India"}],
+            "severity": "medium",
+            "case_count": 1,
+            "death_count": null,
+            "status": "suspected",
+            "time_reference": "3 days ago",
+            "key_phrases": ["wedding", "stomach ache", "vomiting"]
         }
     ],
     "confidence": 0.75
 }
 
-EXAMPLE 3:
-Article: "Stock market reaches record high as investors remain optimistic about economic recovery."
+EXAMPLE 3 - SYMPTOM DESCRIPTION (INDIVIDUAL):
+Article: "Patient has persistent cough, night sweats, weight loss, and fatigue for 2 weeks. Recently traveled to rural India."
 Output:
 {
-    "is_health_related": false,
-    "signals": [],
-    "confidence": 0.98
+    "is_health_related": true,
+    "signals": [
+        {
+            "disease_name": "Tuberculosis",
+            "disease_aliases": ["TB", "pulmonary tuberculosis"],
+            "locations": [{"name": "India", "type": "country", "country": "India"}],
+            "severity": "medium",
+            "case_count": 1,
+            "death_count": null,
+            "status": "suspected",
+            "time_reference": "2 weeks",
+            "key_phrases": ["persistent cough", "night sweats", "weight loss", "rural travel"]
+        }
+    ],
+    "confidence": 0.80
 }
 
-EXAMPLE 4:
+EXAMPLE 4 - NEWS ARTICLE (OUTBREAK):
 Article: "Health officials in India and Bangladesh report rising dengue and chikungunya cases as monsoon season continues. Over 5,000 dengue cases and 800 chikungunya cases reported."
 Output:
 {
@@ -163,6 +188,23 @@ Output:
     ],
     "confidence": 0.90
 }
+
+EXAMPLE 5 - NOT HEALTH RELATED:
+Article: "Stock market reaches record high as investors remain optimistic about economic recovery."
+Output:
+{
+    "is_health_related": false,
+    "signals": [],
+    "confidence": 0.98
+}
+
+IMPORTANT NOTES FOR SYMPTOM-BASED INPUTS:
+- Generate differential diagnoses (2-3 most likely diseases)
+- Set case_count to 1 for individual patient descriptions
+- Use "suspected" status (diagnosis not confirmed)
+- Extract symptoms as key_phrases
+- Consider geographic disease prevalence
+- Match incubation periods with timeline
 """
 
 
@@ -276,22 +318,32 @@ Respond with ONLY valid JSON matching the specified format. No additional text."
             for signal_data in data.get("signals", []):
                 locations = []
                 for loc_data in signal_data.get("locations", []):
+                    # Handle None values from LLM
+                    loc_name = loc_data.get("name") or ""
+                    loc_type = loc_data.get("type") or "country"
+                    loc_country = loc_data.get("country") or ""
+                    
                     locations.append(Location(
-                        name=loc_data.get("name", ""),
-                        type=loc_data.get("type", "country"),
-                        country=loc_data.get("country", "")
+                        name=loc_name,
+                        type=loc_type,
+                        country=loc_country
                     ))
                 
+                # Handle None values from LLM (convert to defaults)
+                time_ref = signal_data.get("time_reference") or ""
+                disease_aliases = signal_data.get("disease_aliases") or []
+                key_phrases = signal_data.get("key_phrases") or []
+                
                 signal = DiseaseSignal(
-                    disease_name=signal_data.get("disease_name", ""),
-                    disease_aliases=signal_data.get("disease_aliases", []),
+                    disease_name=signal_data.get("disease_name") or "",
+                    disease_aliases=disease_aliases,
                     locations=locations,
-                    severity=signal_data.get("severity", "low"),
+                    severity=signal_data.get("severity") or "low",
                     case_count=signal_data.get("case_count"),
                     death_count=signal_data.get("death_count"),
-                    status=signal_data.get("status", "suspected"),
-                    time_reference=signal_data.get("time_reference", ""),
-                    key_phrases=signal_data.get("key_phrases", [])
+                    status=signal_data.get("status") or "suspected",
+                    time_reference=time_ref,
+                    key_phrases=key_phrases
                 )
                 signals.append(signal)
             

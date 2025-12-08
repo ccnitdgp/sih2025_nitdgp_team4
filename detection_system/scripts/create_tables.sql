@@ -33,6 +33,27 @@ CREATE INDEX IF NOT EXISTS idx_diseases_risk_score ON diseases(risk_score DESC);
 CREATE INDEX IF NOT EXISTS idx_diseases_is_epidemic ON diseases(is_epidemic);
 
 -- ============================================================================
+-- Disease Metadata Columns (for advanced risk scoring)
+-- Run these ALTER statements to add metadata to existing diseases table
+-- ============================================================================
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS cfr FLOAT CHECK (cfr >= 0.0 AND cfr <= 1.0);
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS r0_min FLOAT CHECK (r0_min >= 0.0);
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS r0_max FLOAT CHECK (r0_max >= 0.0);
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS incubation_days_min INTEGER;
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS incubation_days_max INTEGER;
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS transmissibility FLOAT CHECK (transmissibility >= 0.0 AND transmissibility <= 1.0);
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS seasonal_months INTEGER[];
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS endemic_regions TEXT[];
+ALTER TABLE diseases ADD COLUMN IF NOT EXISTS metadata_updated_at TIMESTAMPTZ;
+
+COMMENT ON COLUMN diseases.cfr IS 'Case Fatality Rate (0.0-1.0)';
+COMMENT ON COLUMN diseases.r0_min IS 'Minimum basic reproduction number';
+COMMENT ON COLUMN diseases.r0_max IS 'Maximum basic reproduction number';
+COMMENT ON COLUMN diseases.transmissibility IS 'Transmissibility score (0.0-1.0)';
+COMMENT ON COLUMN diseases.seasonal_months IS 'Array of high-risk months (1-12)';
+COMMENT ON COLUMN diseases.endemic_regions IS 'Array of endemic region names';
+
+-- ============================================================================
 -- Table: news_signals
 -- Stores extracted signals from news articles
 -- ============================================================================
@@ -78,6 +99,58 @@ CREATE TABLE IF NOT EXISTS score_history (
 CREATE INDEX IF NOT EXISTS idx_score_history_disease_id ON score_history(disease_id);
 CREATE INDEX IF NOT EXISTS idx_score_history_created_at ON score_history(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_score_history_change_reason ON score_history(change_reason);
+
+-- ============================================================================
+-- Table: corroboration_groups
+-- Tracks multi-source reporting of same outbreak for credibility scoring
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS corroboration_groups (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    disease_id UUID REFERENCES diseases(id) ON DELETE SET NULL,
+    location_name TEXT NOT NULL,
+    latitude FLOAT,
+    longitude FLOAT,
+    time_window_start TIMESTAMPTZ NOT NULL,
+    time_window_end TIMESTAMPTZ NOT NULL,
+    signal_ids UUID[] NOT NULL,
+    source_count INTEGER NOT NULL DEFAULT 1,
+    corroboration_score FLOAT CHECK (corroboration_score >= 0.0 AND corroboration_score <= 1.0),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indexes for corroboration_groups table
+CREATE INDEX IF NOT EXISTS idx_corroboration_disease_id ON corroboration_groups(disease_id);
+CREATE INDEX IF NOT EXISTS idx_corroboration_location ON corroboration_groups(location_name);
+CREATE INDEX IF NOT EXISTS idx_corroboration_time_window ON corroboration_groups(time_window_start, time_window_end);
+CREATE INDEX IF NOT EXISTS idx_corroboration_source_count ON corroboration_groups(source_count DESC);
+
+COMMENT ON TABLE corroboration_groups IS 'Tracks multiple sources reporting same outbreak for corroboration scoring';
+
+-- ============================================================================
+-- Table: spatial_clusters
+-- Stores DBSCAN clustering results for geographic outbreak detection
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS spatial_clusters (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    disease_id UUID REFERENCES diseases(id) ON DELETE SET NULL,
+    cluster_date DATE NOT NULL,
+    center_latitude FLOAT NOT NULL,
+    center_longitude FLOAT NOT NULL,
+    radius_km FLOAT,
+    signal_ids UUID[] NOT NULL,
+    cluster_size INTEGER NOT NULL,
+    cluster_bonus FLOAT DEFAULT 0.0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indexes for spatial_clusters table
+CREATE INDEX IF NOT EXISTS idx_spatial_clusters_disease_id ON spatial_clusters(disease_id);
+CREATE INDEX IF NOT EXISTS idx_spatial_clusters_date ON spatial_clusters(cluster_date DESC);
+CREATE INDEX IF NOT EXISTS idx_spatial_clusters_size ON spatial_clusters(cluster_size DESC);
+CREATE INDEX IF NOT EXISTS idx_spatial_clusters_location ON spatial_clusters(center_latitude, center_longitude);
+
+COMMENT ON TABLE spatial_clusters IS 'DBSCAN clustering results for detecting geographic disease hotspots';
 
 -- ============================================================================
 -- Row Level Security (RLS) Policies
