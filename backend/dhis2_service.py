@@ -1,6 +1,7 @@
 """
 DHIS2 Integration Service for Kerala OPD v1 Program
 """
+
 import os
 import requests
 from typing import Dict, Any, Optional
@@ -54,7 +55,11 @@ class DHIS2Service:
             response.raise_for_status()
 
             # Response can be plain string or JSON with 'value' field
-            data = response.json() if response.headers.get('content-type') == 'application/json' else response.text
+            data = (
+                response.json()
+                if response.headers.get("content-type") == "application/json"
+                else response.text
+            )
             umid = data if isinstance(data, str) else data.get("value", data)
 
             print(f"[DHIS2] Generated UMID: {umid}")
@@ -122,9 +127,7 @@ class DHIS2Service:
                 {"attribute": ATTRIBUTE_IDS["athiti_id"], "value": athiti_id}
             )
         if awaz_id:
-            attributes.append(
-                {"attribute": ATTRIBUTE_IDS["awaz_id"], "value": awaz_id}
-            )
+            attributes.append({"attribute": ATTRIBUTE_IDS["awaz_id"], "value": awaz_id})
 
         # Create tracked entity with enrollment
         payload = {
