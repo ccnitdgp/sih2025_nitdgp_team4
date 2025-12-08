@@ -10,7 +10,7 @@ case counts, and more.
 import os
 import sys
 import json
-from typing import Optional
+from typing import Optional, List, Dict
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -389,6 +389,92 @@ Respond with ONLY valid JSON matching the specified format. No additional text."
             source_credibility=80
         )
         return self.extract_signals(article)
+    
+    def extract_batch(self, articles_data: List[Dict]) -> List[ExtractionResult]:
+        """
+        Extract signals from multiple articles in a single API call (batch processing)
+        
+        Args:
+            articles_data: List of dicts with 'title', 'content', 'source' keys
+            
+        Returns:
+            List of ExtractionResult objects
+        """
+        if not articles_data:
+            return []
+        
+        # Build batch prompt
+        batch_prompt = f"""Extract disease information from these {len(articles_data)} medical cases/articles.
+
+For each case, respond with the same JSON structure.
+
+"""
+        
+        for i, article_data in enumerate(articles_data, 1):
+            batch_prompt += f"""
+CASE {i}:
+Title: {article_data['title']}
+Text: {article_data['content']}
+
+---
+"""
+        
+        batch_prompt += f"""
+Respond with a JSON array of {len(articles_data)} extraction results:
+
+[
+  {{
+    "is_health_related": true/false,
+    "signals": [...],
+    "confidence": 0.0-1.0
+  }},
+  ...
+]
+
+Use the same JSON structure as defined in the system prompt for each extraction result."""
+
+        try:
+            # Create content for Gemini
+            contents = [
+                types.Content(
+                    role="user",
+                    parts=[types.Part.from_text(text=batch_prompt)],
+                ),
+            ]
+            
+            # Generate response
+            response = self.client.models.generate_content(
+                model=self.model,
+                contents=contents,
+                config=self.config,
+            )
+            
+            # Parse response
+            response_text = response.text.strip()
+            
+            # Clean markdown formatting
+            if response_text.startswith("```json"):
+                response_text = response_text[7:]
+            if response_text.startswith("```"):
+                response_text = response_text[3:]
+            if response_text.endswith("```"):
+                response_text = response_text[:-3]
+            response_text = response_text.strip()
+            
+            # Parse JSON array
+            batch_results = json.loads(response_text)
+            
+            # Convert each result to ExtractionResult
+            extraction_results = []
+            for result_data in batch_results:
+                extraction_results.append(self._parse_extraction_result(result_data))
+            
+            return extraction_results
+            
+        except Exception as e:
+            print(f"Batch extraction error: {e}")
+            # Fallback: process individually
+            return [self.extract_from_text(a['title'], a['content'], a['source']) for a in articles_data]
 
 
 def get_extraction_engine() -> ExtractionEngine:

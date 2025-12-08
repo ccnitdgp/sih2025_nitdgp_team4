@@ -1,6 +1,8 @@
 """
 Bulk test runner for the disease detection pipeline.
 
+Uses the SAME core pipeline logic as run_detection.py and test_pipeline.py
+
 Two modes:
   --test      Run pipeline analysis on all cases (skips rows with existing results)
   --validate  Use Gemini to validate outputs in batches of 10
@@ -14,8 +16,6 @@ import os
 import sys
 import json
 import traceback
-import shutil
-import time
 from datetime import datetime
 
 import pandas as pd
@@ -24,43 +24,11 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-# Try to import pipeline engines
-try:
-    from engines.extraction import ExtractionEngine
-except Exception:
-    ExtractionEngine = None
-
-try:
-    from engines.normalization import NormalizationEngine
-except Exception:
-    NormalizationEngine = None
-
-try:
-    from engines.credibility import CredibilityEngine
-except Exception:
-    CredibilityEngine = None
-
-try:
-    from engines.bayesian import BayesianEngine
-except Exception:
-    BayesianEngine = None
-
-try:
-    from engines.scoring import ScoringEngine
-except Exception:
-    ScoringEngine = None
-
-try:
-    from engines.clustering import ClusteringEngine
-except Exception:
-    ClusteringEngine = None
-
-try:
-    from models.schemas import ExtractionResult, DiseaseSignal, Location
-except Exception:
-    ExtractionResult = None
-    DiseaseSignal = None
-    Location = None
+from engines.extraction import ExtractionEngine
+from engines.normalization import NormalizationEngine
+from engines.credibility import CredibilityEngine
+from engines.bayesian import BayesianEngine
+from engines.scoring import ScoringEngine
 
 # Gemini for validation mode
 try:
@@ -73,69 +41,10 @@ except Exception:
     GEMINI_API_KEY = None
 
 
-# ---------------------- Fallback extractor ----------------------
-def simple_rule_extractor(title: str, text: str):
-    """Simple heuristic extractor when Gemini not available."""
-    lower = text.lower()
-    disease_guess = "Unknown"
-    severity = "low"
-    status = "suspected"
-    key_phrases = []
-
-    if any(k in lower for k in ["discharge", "yellow discharge", "pus", "foul smell"]):
-        disease_guess = "Sexually Transmitted Infection"
-        key_phrases.append("discharge")
-    if any(k in lower for k in ["burning", "burning sensation", "pain while urinating"]):
-        disease_guess = "Urogenital Infection"
-        key_phrases.append("dysuria")
-    if any(k in lower for k in ["itch", "itching", "pruritus"]):
-        disease_guess = "Possible STI / Dermatosis"
-        key_phrases.append("itching")
-    if any(k in lower for k in ["warts", "hpv", "genital wart"]):
-        disease_guess = "HPV (suspected)"
-        key_phrases.append("warts")
-    if any(k in lower for k in ["blister", "herpes", "vesicle", "painful blisters"]):
-        disease_guess = "Herpes"
-        severity = "medium"
-        key_phrases.append("vesicles")
-    if any(k in lower for k in ["partner tested positive", "partner positive", "partner had chlamydia"]):
-        key_phrases.append("partner_positive")
-    if any(k in lower for k in ["fever", "low-grade fever", "mild fever"]):
-        key_phrases.append("fever")
-
-    if DiseaseSignal is not None and Location is not None and ExtractionResult is not None:
-        loc = Location(name="", type="country", country="")
-        sig = DiseaseSignal(
-            disease_name=disease_guess,
-            disease_aliases=[],
-            locations=[loc],
-            severity=severity,
-            case_count=1,
-            death_count=None,
-            status=status,
-            time_reference="",
-            key_phrases=key_phrases
-        )
-        result = ExtractionResult(is_health_related=True, signals=[sig], confidence=0.6)
-        return result
-
-    return {"is_health_related": True, "signals": [{
-        "disease_name": disease_guess,
-        "disease_aliases": [],
-        "locations": [{"name": "", "type": "country", "country": ""}],
-        "severity": severity,
-        "case_count": 1,
-        "death_count": None,
-        "status": status,
-        "time_reference": "",
-        "key_phrases": key_phrases
-    }], "confidence": 0.6}
-
-
 # ---------------------- TEST MODE ----------------------
 
 def run_test_mode(csv_path: str):
-    """Run pipeline analysis on test cases, skipping rows with existing results."""
+    """Run pipeline analysis on test cases using the SAME logic as test_pipeline.py"""
     df = pd.read_csv(csv_path)
 
     # Prepare result columns
@@ -157,216 +66,175 @@ def run_test_mode(csv_path: str):
         if col not in df.columns:
             df[col] = ""
 
-    # Initialize engines
-    extraction_engine = None
-    normalization_engine = None
-    credibility_engine = None
-    bayesian_engine = None
-    scoring_engine = None
-
-    if ExtractionEngine is not None:
-        try:
-            extraction_engine = ExtractionEngine()
-        except Exception as e:
-            print(f"Warning: ExtractionEngine unavailable ({e}), using fallback")
-            extraction_engine = None
-
-    if NormalizationEngine is not None:
-        try:
-            normalization_engine = NormalizationEngine()
-            csv_db = os.path.join(os.path.dirname(__file__), "data", "icd11_diseases.csv")
-            if os.path.exists(csv_db):
-                try:
-                    normalization_engine.load_diseases_from_csv(csv_db)
-                except Exception:
-                    pass
-        except Exception as e:
-            print(f"Warning: NormalizationEngine init failed: {e}")
-            normalization_engine = None
-
-    if CredibilityEngine is not None:
-        try:
-            credibility_engine = CredibilityEngine()
-        except Exception:
-            credibility_engine = None
-
-    if BayesianEngine is not None:
-        try:
-            bayesian_engine = BayesianEngine()
-        except Exception:
-            bayesian_engine = None
-
-    if ScoringEngine is not None:
-        try:
-            scoring_engine = ScoringEngine()
-        except Exception:
-            scoring_engine = None
+    # Initialize ALL engines (same as test_pipeline.py)
+    print("Initializing ALL Engines (5 Layers)...")
+    
+    extraction_engine = ExtractionEngine()
+    print("✓ Extraction Engine loaded")
+    
+    normalization_engine = NormalizationEngine()
+    csv_db = os.path.join(os.path.dirname(__file__), "data", "icd11_diseases.csv")
+    if os.path.exists(csv_db):
+        normalization_engine.load_diseases_from_csv(csv_db)
+        print("✓ Normalization Engine loaded with disease database")
+    else:
+        print("⚠ Warning: Disease CSV not found")
+    
+    credibility_engine = CredibilityEngine()
+    print("✓ Layer 1: Credibility Engine (RELIANCE)")
+    
+    bayesian_engine = BayesianEngine()
+    print("✓ Layer 2: Bayesian Risk Assessment")
+    
+    scoring_engine = ScoringEngine()
+    print("✓ Layer 3: MCDA/AHP Scoring Engine")
+    
+    print("\n✓ All engines initialized successfully!\n")
 
     processed_count = 0
     skipped_count = 0
-
+    
+    # Filter rows that need processing
+    rows_to_process = []
     for idx, row in df.iterrows():
-        # Skip if row already has results
         if pd.notna(row.get("top_disease")) and str(row.get("top_disease")).strip() != "":
             skipped_count += 1
-            continue
+        else:
+            rows_to_process.append((idx, row))
+    
+    print(f"Found {len(rows_to_process)} rows to process\n")
+    
+    # Process in batches of 5
+    batch_size = 5
+    for batch_start in range(0, len(rows_to_process), batch_size):
+        batch_end = min(batch_start + batch_size, len(rows_to_process))
+        batch = rows_to_process[batch_start:batch_end]
+        
+        print(f"Processing batch {batch_start//batch_size + 1} (cases {batch_start+1}-{batch_end})...")
+        
+        # STEP 1: Batch Extraction (5 cases in one API call)
+        batch_results = extraction_engine.extract_batch([
+            {
+                "title": row.get("title") or f"Case {row.get('case_id', idx+1)}",
+                "content": row.get("text") or row.get("summary") or "",
+                "source": "BulkTest"
+            }
+            for idx, row in batch
+        ])
+        
+        # Process each result in the batch
+        for i, (idx, row) in enumerate(batch):
+            try:
+                extraction_result = batch_results[i]
+                
+                # Record extraction results
+                df.at[idx, "is_health_related"] = extraction_result.is_health_related
+                df.at[idx, "extraction_confidence"] = extraction_result.confidence
+                df.at[idx, "signals_count"] = len(extraction_result.signals)
 
-        try:
-            text = row.get("text") or row.get("summary") or ""
-            title = row.get("title") or f"Case {row.get('case_id', idx+1)}"
+                if not extraction_result.is_health_related or len(extraction_result.signals) == 0:
+                    df.at[idx, "top_disease"] = ""
+                    processed_count += 1
+                    continue
 
-            # Extraction
-            if extraction_engine is not None:
-                try:
-                    extraction_result = extraction_engine.extract_from_text(title=title, content=text, source="BulkTest")
-                except Exception as e:
-                    print(f"Extraction error for row {idx}: {e}")
-                    extraction_result = simple_rule_extractor(title, text)
-            else:
-                extraction_result = simple_rule_extractor(title, text)
+                # Process first signal (same logic as test_pipeline.py)
+                signal = extraction_result.signals[0]
 
-            # Parse result
-            is_health = False
-            signals = []
-            confidence = None
-            if hasattr(extraction_result, "is_health_related"):
-                is_health = extraction_result.is_health_related
-                signals = list(extraction_result.signals)
-                confidence = float(getattr(extraction_result, "confidence", 0.0))
-            elif isinstance(extraction_result, dict):
-                is_health = extraction_result.get("is_health_related", False)
-                signals = extraction_result.get("signals", [])
-                confidence = float(extraction_result.get("confidence", 0.0))
+                # STEP 2: Normalization
+                disease_match = normalization_engine.normalize_disease(
+                    signal.disease_name,
+                    signal.disease_aliases
+                )
+                
+                if not disease_match:
+                    df.at[idx, "top_disease"] = signal.disease_name
+                    df.at[idx, "icd_code"] = ""
+                    processed_count += 1
+                    continue
+                
+                icd_code = disease_match.get("icd_code", "")
+                
+                # Normalize locations
+                locations = []
+                if signal.locations:
+                    for loc in signal.locations:
+                        loc_result = normalization_engine.normalize_location(loc)
+                        locations.append(loc_result)
+                
+                location_name = locations[0]['name'] if locations else ""
+                loc_str = ", ".join([f"{l.get('name','')}{(' ('+l.get('country','')+')') if l.get('country') else ''}" for l in locations]) if locations else ""
 
-            df.at[idx, "is_health_related"] = is_health
-            df.at[idx, "extraction_confidence"] = confidence
-            df.at[idx, "signals_count"] = len(signals)
+                # STEP 3: Layer 1 - Credibility Scoring (same as test_pipeline.py)
+                signal_data = {
+                    "location_name": location_name,
+                    "case_count": signal.case_count,
+                    "death_count": signal.death_count,
+                    "time_reference": signal.time_reference
+                }
+                
+                credibility_result = credibility_engine.calculate_credibility(
+                    source_name="BulkTest",
+                    source_credibility=int(row.get("source_credibility", 80) or 80),
+                    signal_data=signal_data,
+                    corroboration_count=1
+                )
+                
+                final_cred = credibility_result['final_credibility']
 
-            if len(signals) == 0:
-                df.at[idx, "top_disease"] = ""
+                # STEP 4: Layer 2 - Bayesian Risk Assessment (same as test_pipeline.py)
+                signal_data_bayesian = {
+                    "case_count": signal.case_count,
+                    "death_count": signal.death_count,
+                    "severity": signal.severity,
+                    "status": signal.status,
+                    "credibility_score": final_cred
+                }
+                
+                bayesian_result = bayesian_engine.calculate_outbreak_probability(
+                    disease_metadata=disease_match,
+                    signal_data=signal_data_bayesian,
+                    location=location_name,
+                    current_date=datetime.now()
+                )
+                
+                outbreak_prob = bayesian_result['outbreak_probability']
+
+                # STEP 5: Layer 3 - MCDA/AHP Scoring (same as test_pipeline.py)
+                disease_severity = scoring_engine.calculate_disease_severity_score(disease_match)
+                population_impact = scoring_engine.calculate_population_impact_score(
+                    location=location_name,
+                    case_count=signal.case_count
+                )
+                
+                mcda_result = scoring_engine.calculate_final_risk_score(
+                    outbreak_probability=outbreak_prob,
+                    disease_severity=disease_severity,
+                    population_impact=population_impact,
+                    signal_quality=final_cred,
+                    spatial_cluster_bonus=0.0
+                )
+                
+                final_score = mcda_result['final_score']
+                classification = scoring_engine.classify_score(final_score)
+
+                # Write outputs
+                df.at[idx, "top_disease"] = signal.disease_name
+                df.at[idx, "icd_code"] = icd_code
+                df.at[idx, "locations"] = loc_str
+                df.at[idx, "credibility"] = final_cred
+                df.at[idx, "outbreak_probability"] = outbreak_prob
+                df.at[idx, "final_risk_score"] = final_score
+                df.at[idx, "classification"] = classification
+                df.at[idx, "key_phrases"] = json.dumps(signal.key_phrases)
+
                 processed_count += 1
-                continue
-
-            signal = signals[0]
-
-            def get_attr(obj, name, default=None):
-                if obj is None:
-                    return default
-                if isinstance(obj, dict):
-                    return obj.get(name, default)
-                return getattr(obj, name, default)
-
-            disease_name = get_attr(signal, "disease_name", "")
-            aliases = get_attr(signal, "disease_aliases", []) or []
-            locations = get_attr(signal, "locations", []) or []
-            severity = get_attr(signal, "severity", "medium")
-            case_count = get_attr(signal, "case_count", None)
-            death_count = get_attr(signal, "death_count", None)
-            status = get_attr(signal, "status", "suspected")
-            key_phrases = get_attr(signal, "key_phrases", []) or []
-
-            # Normalization
-            icd_code = ""
-            normalized_locations = []
-            disease_metadata = {}
-            if normalization_engine is not None:
-                try:
-                    disease_metadata, normalized_locations = normalization_engine.normalize_signal(signal)
-                    if disease_metadata:
-                        icd_code = str(disease_metadata.get("icd_code", ""))
-                except Exception as e:
-                    print(f"Normalization error row {idx}: {e}")
-            else:
-                if isinstance(locations, list) and len(locations) > 0:
-                    loc0 = locations[0]
-                    if isinstance(loc0, dict):
-                        normalized_locations = [{
-                            "name": loc0.get("name", ""),
-                            "country": loc0.get("country", ""),
-                            "latitude": None,
-                            "longitude": None
-                        }]
-                    else:
-                        normalized_locations = [{"name": "", "country": "", "latitude": None, "longitude": None}]
-
-            location_name = normalized_locations[0]["name"] if normalized_locations else ""
-            loc_str = ", ".join([f"{l.get('name','')}{(' ('+l.get('country','')+')') if l.get('country') else ''}" for l in normalized_locations]) if normalized_locations else ""
-
-            # Credibility
-            final_cred = 0.5
-            if credibility_engine is not None:
-                try:
-                    cred_result = credibility_engine.calculate_credibility(
-                        source_name="BulkTest",
-                        source_credibility=int(row.get("source_credibility", 80) or 80),
-                        signal_data={
-                            "location_name": location_name,
-                            "case_count": case_count,
-                            "death_count": death_count,
-                            "time_reference": get_attr(signal, "time_reference", "")
-                        },
-                        corroboration_count=1
-                    )
-                    final_cred = float(cred_result.get("final_credibility", 0.5))
-                except Exception as e:
-                    print(f"Credibility error row {idx}: {e}")
-
-            # Bayesian
-            outbreak_prob = 0.0
-            if bayesian_engine is not None:
-                try:
-                    bayes_result = bayesian_engine.calculate_outbreak_probability(
-                        disease_metadata=disease_metadata or {},
-                        signal_data={
-                            "case_count": case_count,
-                            "death_count": death_count,
-                            "severity": severity,
-                            "status": status,
-                            "credibility_score": final_cred
-                        },
-                        location=location_name or "",
-                        current_date=datetime.now()
-                    )
-                    outbreak_prob = float(bayes_result.get("outbreak_probability", 0.0))
-                except Exception as e:
-                    print(f"Bayesian error row {idx}: {e}")
-
-            # Scoring
-            final_score = 0.0
-            classification = ""
-            if scoring_engine is not None:
-                try:
-                    disease_severity_score = scoring_engine.calculate_disease_severity_score(disease_metadata or {})
-                    population_impact = scoring_engine.calculate_population_impact_score(location=location_name or "", case_count=case_count)
-                    mcda = scoring_engine.calculate_final_risk_score(
-                        outbreak_probability=outbreak_prob,
-                        disease_severity=disease_severity_score,
-                        population_impact=population_impact,
-                        signal_quality=final_cred,
-                        spatial_cluster_bonus=0.0
-                    )
-                    final_score = float(mcda.get("final_score", 0.0))
-                    classification = scoring_engine.classify_score(final_score)
-                except Exception as e:
-                    print(f"Scoring error row {idx}: {e}")
-
-            # Write outputs
-            df.at[idx, "top_disease"] = disease_name
-            df.at[idx, "icd_code"] = icd_code
-            df.at[idx, "locations"] = loc_str
-            df.at[idx, "credibility"] = final_cred
-            df.at[idx, "outbreak_probability"] = outbreak_prob
-            df.at[idx, "final_risk_score"] = final_score
-            df.at[idx, "classification"] = classification
-            df.at[idx, "key_phrases"] = json.dumps(key_phrases)
-
-            processed_count += 1
-            if processed_count % 10 == 0:
-                print(f"Processed {processed_count} rows...")
-
-        except Exception as e:
-            print(f"Error processing row {idx}: {e}")
-            traceback.print_exc()
+                
+            except Exception as e:
+                print(f"Error processing case {idx}: {e}")
+                traceback.print_exc()
+        
+        if processed_count % 10 == 0:
+            print(f"Processed {processed_count} rows...")
 
     df.to_csv(csv_path, index=False)
     print(f"\n--test mode complete:")
@@ -392,11 +260,9 @@ def run_validate_mode(csv_path: str):
         if col not in df.columns:
             df[col] = ""
 
-    # Filter rows that need validation (have top_disease but no correctness_score)
-    # Check for both NaN and empty string values
+    # Filter rows that need validation
     has_disease = (pd.notna(df.get("top_disease"))) & (df.get("top_disease").astype(str).str.strip() != "")
     
-    # Missing correctness: either NaN, empty string, or 0
     if "correctness_score" in df.columns:
         missing_correctness = (
             (pd.isna(df["correctness_score"])) | 
