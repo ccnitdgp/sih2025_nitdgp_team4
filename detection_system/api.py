@@ -21,6 +21,7 @@ from engines.scoring import ScoringEngine
 from engines.credibility import CredibilityEngine
 from engines.bayesian import BayesianEngine
 from engines.clustering import ClusteringEngine
+from engines.validation import ValidationEngine
 from models.database import get_db_client
 
 import uvicorn
@@ -114,6 +115,7 @@ app.add_middleware(
 )
 
 # Initialize engines
+validation_engine = None
 extraction_engine = None
 normalization_engine = None
 scoring_engine = None
@@ -126,9 +128,13 @@ db_client = None
 @app.on_event("startup")
 async def startup_event():
     """Initialize engines on startup"""
-    global extraction_engine, normalization_engine, scoring_engine, credibility_engine, bayesian_engine, clustering_engine, db_client
+    global validation_engine, extraction_engine, normalization_engine, scoring_engine, credibility_engine, bayesian_engine, clustering_engine, db_client
     
     print("Initializing 5-layer risk assessment system...")
+    
+    # Initialize validation engine (guardrails)
+    validation_engine = ValidationEngine()
+    print("✓ Validation engine loaded (guardrails)")
     
     # Initialize extraction engine
     extraction_engine = ExtractionEngine()
@@ -210,6 +216,7 @@ async def root():
 async def process_article(request: ArticleRequest):
     """
     Process article text through FULL pipeline:
+    0. Validation (guardrails) - check if input is legitimate
     1. Extraction (disease signals)
     2. Normalization (ICD-11 + geocoding)
     3. Scoring (risk calculation)
@@ -221,6 +228,15 @@ async def process_article(request: ArticleRequest):
     saved_to_db = False
     
     try:
+        # Step 0: VALIDATION (Guardrails)
+        validation_result = validation_engine.validate_input(request.text, request.title)
+        
+        if not validation_result["is_valid"]:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid input: {validation_result['reason']}"
+            )
+        
         # Step 1: Extract signals
         extraction_result = extraction_engine.extract_from_text(
             title=request.title or "User Input",
@@ -458,6 +474,8 @@ async def health_check():
     return {
         "status": "healthy",
         "engines": {
+            "validation": validation_engine is not None,
+            "validation_guardrails": validation_engine is not None,
             "extraction": extraction_engine is not None,
             "normalization": normalization_engine is not None,
             "layer_1_credibility": credibility_engine is not None,
