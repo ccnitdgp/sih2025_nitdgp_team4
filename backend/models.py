@@ -1,4 +1,13 @@
-from sqlalchemy import BigInteger, Column, DateTime, Float, Integer, String, Text, ForeignKey
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    String,
+    Text,
+    ForeignKey,
+)
 from sqlalchemy.sql import func
 
 try:
@@ -30,8 +39,12 @@ class Patient(Base):
     org_unit_id = Column(String, nullable=True)
     enrollment_date = Column(String, nullable=True)
     incident_date = Column(String, nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
 
 class LocationSample(Base):
@@ -60,7 +73,9 @@ class LocationSample(Base):
     altitude = Column(Float, nullable=True)
     speed = Column(Float, nullable=True)
     bearing = Column(Float, nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
 
 class CallSession(Base):
@@ -79,7 +94,9 @@ class CallSession(Base):
     # Optional link to an appointment that this call is part of.
     appointment_id = Column(Integer, ForeignKey("appointments.id"), nullable=True)
     status = Column(String, index=True, nullable=False, default="created")
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     started_at = Column(DateTime(timezone=True), nullable=True)
     ended_at = Column(DateTime(timezone=True), nullable=True)
 
@@ -92,7 +109,9 @@ class CallParticipant(Base):
     __tablename__ = "call_participants"
 
     id = Column(Integer, primary_key=True, index=True)
-    call_session_id = Column(Integer, ForeignKey("call_sessions.id"), index=True, nullable=False)
+    call_session_id = Column(
+        Integer, ForeignKey("call_sessions.id"), index=True, nullable=False
+    )
     # "caller" / "callee"
     role = Column(String, nullable=False)
     # "patient" / "doctor" (or other roles in the future)
@@ -100,7 +119,9 @@ class CallParticipant(Base):
     patient_umid = Column(BigInteger, index=True, nullable=True)
     doctor_id = Column(String, index=True, nullable=True)
     display_name = Column(String, nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
 
 class Appointment(Base):
@@ -120,7 +141,9 @@ class Appointment(Base):
     notes = Column(Text, nullable=True)
     # Optional one-to-one link to the call session that actually took place.
     call_session_id = Column(Integer, ForeignKey("call_sessions.id"), nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     updated_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -150,7 +173,9 @@ class WhatsappMessage(Base):
     payload_json = Column(Text, nullable=True)
     status = Column(String, index=True, nullable=False, default="queued")
     error_message = Column(Text, nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     updated_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -159,5 +184,3 @@ class WhatsappMessage(Base):
     sent_at = Column(DateTime(timezone=True), nullable=True)
     delivered_at = Column(DateTime(timezone=True), nullable=True)
     read_at = Column(DateTime(timezone=True), nullable=True)
-
-

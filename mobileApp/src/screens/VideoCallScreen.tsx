@@ -169,14 +169,9 @@ const VideoCallScreen: React.FC<VideoCallScreenProps> = ({patientUmid}) => {
 
       setCall(newCall);
 
-      // Start location tracking with patient UMID
-      if (locationPermissionGranted && !isTracking) {
-        console.log('[Location] Starting tracking for patient:', patientUmid);
-        startTracking({
-          patientUmid: patientUmid ? parseInt(patientUmid, 10) : undefined,
-          autoSync: true,
-        });
-      }
+      // Location tracking is now handled at the App level for continuous background tracking
+      // No need to start/stop tracking here
+      console.log('[VideoCallScreen] Location tracking managed by App component');
     } catch (error: any) {
       console.error('[Call] Error joining call:', error);
       Alert.alert(
@@ -192,12 +187,7 @@ const VideoCallScreen: React.FC<VideoCallScreenProps> = ({patientUmid}) => {
     if (!call) return;
 
     try {
-      // Stop location tracking
-      if (isTracking) {
-        console.log('[Location] Stopping tracking');
-        stopTracking();
-      }
-
+      // Location tracking is continuous and managed at App level - don't stop it here
       console.log('[Call] Cleaning up call');
 
       // Disable media

@@ -12,6 +12,7 @@ import {
   initializeStreamClient,
   disconnectStreamClient,
 } from './src/streamConfig';
+import {useLocation} from './src/hooks/useLocation';
 
 type AppState = 'registration' | 'diagnosis' | 'video-call';
 
@@ -28,14 +29,66 @@ const App = () => {
     null,
   );
 
-  // Cleanup stream client on unmount
+  // Location tracking hook
+  const {
+    permissionGranted: locationPermissionGranted,
+    requestPermission: requestLocationPermission,
+    startTracking: startLocationTracking,
+    stopTracking: stopLocationTracking,
+    isTracking: isLocationTracking,
+  } = useLocation();
+
+  // Request location permission on app startup
+  useEffect(() => {
+    const requestPermissions = async () => {
+      if (!locationPermissionGranted) {
+        console.log('[App] Requesting location permission');
+        const granted = await requestLocationPermission();
+        if (granted) {
+          console.log('[App] Location permission granted');
+        } else {
+          console.log('[App] Location permission denied');
+        }
+      }
+    };
+    requestPermissions();
+  }, [locationPermissionGranted, requestLocationPermission]);
+
+  // Start location tracking when patient is registered
+  useEffect(() => {
+    if (
+      createdPatientInfo?.umid &&
+      locationPermissionGranted &&
+      !isLocationTracking
+    ) {
+      console.log(
+        '[App] Starting continuous location tracking for patient:',
+        createdPatientInfo.umid,
+      );
+      startLocationTracking({
+        patientUmid: parseInt(createdPatientInfo.umid, 10),
+        autoSync: true,
+      });
+    }
+  }, [
+    createdPatientInfo,
+    locationPermissionGranted,
+    isLocationTracking,
+    startLocationTracking,
+  ]);
+
+  // Cleanup stream client and location tracking on unmount
   useEffect(() => {
     return () => {
       if (streamClient) {
         disconnectStreamClient(streamClient);
       }
+      if (isLocationTracking) {
+        console.log('[App] Stopping location tracking on unmount');
+        stopLocationTracking();
+      }
     };
-  }, [streamClient]);
+  }, [streamClient, isLocationTracking, stopLocationTracking]);
 
   // Initialize stream client with a user ID
   const initializeClient = useCallback(
@@ -143,6 +196,16 @@ const App = () => {
     const tempUserId = `guest-${Date.now()}`;
     console.log('[App] Skipping registration, using temp ID:', tempUserId);
     initializeClient(tempUserId, 'Guest User');
+
+    // Start location tracking for guest user
+    if (locationPermissionGranted && !isLocationTracking) {
+      console.log('[App] Starting location tracking for guest user');
+      startLocationTracking({
+        doctorId: tempUserId, // Use as doctor ID since no patient UMID
+        autoSync: true,
+      });
+    }
+
     setCurrentState('video-call');
   };
 
