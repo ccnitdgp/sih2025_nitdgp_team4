@@ -3,15 +3,26 @@ DHIS2 Integration Service for Kerala OPD v1 Program
 """
 
 import os
+from pathlib import Path
 import requests
 from typing import Dict, Any, Optional
 import random
 
+# Load environment variables from .env file
+try:
+    from dotenv import load_dotenv
+    env_path = Path(__file__).parent / ".env"
+    if env_path.exists():
+        load_dotenv(env_path)
+except ImportError:
+    pass
 
 # DHIS2 Configuration
 DHIS2_BASE_URL = os.getenv("DHIS2_URL", "http://localhost:8080")
 DHIS2_USERNAME = os.getenv("DHIS2_USERNAME", "admin")
 DHIS2_PASSWORD = os.getenv("DHIS2_PASSWORD", "district")
+
+print(f"[DHIS2] Configured URL: {DHIS2_BASE_URL}")
 
 # Kerala OPD v1 Program Configuration
 PROGRAM_ID = "gE5K8DuvhrZ"
@@ -46,24 +57,32 @@ class DHIS2Service:
         """
         try:
             url = f"{self.base_url}/trackedEntityAttributes/{ATTRIBUTE_IDS['umid_id']}/generate"
+            print(f"[DHIS2] Generating UMID from: {url}")
             response = requests.get(
                 url,
                 auth=self.auth,
                 params={"ORG_UNIT_CODE": DEFAULT_ORG_UNIT_ID},
-                timeout=10,
+                timeout=30,  # Increased timeout for slow DHIS2 responses
             )
             response.raise_for_status()
 
             # Response can be plain string or JSON with 'value' field
-            data = (
-                response.json()
-                if response.headers.get("content-type") == "application/json"
-                else response.text
-            )
-            umid = data if isinstance(data, str) else data.get("value", data)
+            try:
+                data = response.json()
+            except:
+                data = response.text
+
+            # Extract UMID from response
+            # DHIS2 returns: {"value": "123456789012", "ownerObject": "TRACKEDENTITYATTRIBUTE", ...}
+            if isinstance(data, dict) and "value" in data:
+                umid = str(data["value"]).strip().strip('"')
+            elif isinstance(data, str):
+                umid = data.strip().strip('"')
+            else:
+                umid = str(data).strip().strip('"')
 
             print(f"[DHIS2] Generated UMID: {umid}")
-            return str(umid).strip('"')  # Remove quotes if present
+            return umid
         except Exception as e:
             print(f"[DHIS2] Error generating UMID: {e}")
             # Fallback: generate random 12-digit number

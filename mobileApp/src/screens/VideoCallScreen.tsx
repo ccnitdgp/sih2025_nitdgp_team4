@@ -22,7 +22,12 @@ import {
 } from '@stream-io/video-react-native-sdk';
 import {useLocation} from '../hooks/useLocation';
 
-const VideoCallScreen = () => {
+interface VideoCallScreenProps {
+  /** Patient UMID for location tracking */
+  patientUmid?: string;
+}
+
+const VideoCallScreen: React.FC<VideoCallScreenProps> = ({patientUmid}) => {
   const [call, setCall] = useState<Call | null>(null);
   const videoClient = useStreamVideoClient();
   const [hasPermissions, setHasPermissions] = useState(false);
@@ -164,10 +169,13 @@ const VideoCallScreen = () => {
 
       setCall(newCall);
 
-      // Start location tracking
+      // Start location tracking with patient UMID
       if (locationPermissionGranted && !isTracking) {
-        console.log('[Location] Starting tracking');
-        startTracking();
+        console.log('[Location] Starting tracking for patient:', patientUmid);
+        startTracking({
+          patientUmid: patientUmid ? parseInt(patientUmid, 10) : undefined,
+          autoSync: true,
+        });
       }
     } catch (error: any) {
       console.error('[Call] Error joining call:', error);

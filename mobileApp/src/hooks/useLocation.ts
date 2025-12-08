@@ -1,6 +1,7 @@
 import {useEffect, useState, useRef, useCallback} from 'react';
 import {Platform, PermissionsAndroid, Alert} from 'react-native';
 import Geolocation from 'react-native-geolocation-service';
+import {locationService, LocationSample} from '../services/LocationService';
 
 export interface LocationCoords {
   latitude: number;
@@ -18,16 +19,41 @@ export interface LocationError {
   message: string;
 }
 
+export interface UseLocationOptions {
+  /** Patient UMID - required for patient location tracking */
+  patientUmid?: number;
+  /** Doctor ID - required for doctor location tracking */
+  doctorId?: string;
+  /** Whether to auto-sync locations to backend (default: true) */
+  autoSync?: boolean;
+}
+
 export interface UseLocationReturn {
   location: LocationCoords | null;
   error: LocationError | null;
   loading: boolean;
   permissionGranted: boolean;
   requestPermission: () => Promise<boolean>;
-  startTracking: () => void;
+  startTracking: (options?: UseLocationOptions) => void;
   stopTracking: () => void;
   isTracking: boolean;
+  /** Manually flush pending locations to backend */
+  flushLocations: () => Promise<void>;
+  /** Number of pending location samples */
+  pendingCount: number;
 }
+
+// Generate a device ID that stays constant during app session
+// In a production app, you'd want to persist this using AsyncStorage
+let sessionDeviceId: string | null = null;
+
+const getDeviceId = (): string => {
+  if (!sessionDeviceId) {
+    sessionDeviceId = `device-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+    console.log('[Location] Generated session device ID:', sessionDeviceId);
+  }
+  return sessionDeviceId;
+};
 
 export const useLocation = (): UseLocationReturn => {
   const [location, setLocation] = useState<LocationCoords | null>(null);
@@ -35,7 +61,23 @@ export const useLocation = (): UseLocationReturn => {
   const [loading, setLoading] = useState<boolean>(false);
   const [permissionGranted, setPermissionGranted] = useState<boolean>(false);
   const [isTracking, setIsTracking] = useState<boolean>(false);
+  const [pendingCount, setPendingCount] = useState<number>(0);
   const watchId = useRef<number | null>(null);
+  const deviceIdRef = useRef<string | null>(null);
+  const trackingOptionsRef = useRef<UseLocationOptions>({});
+
+  // Initialize device ID
+  useEffect(() => {
+    deviceIdRef.current = getDeviceId();
+  }, []);
+
+  // Update pending count periodically
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPendingCount(locationService.getQueueSize());
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Check if location permission is granted
   const checkPermission = useCallback(async (): Promise<boolean> => {
@@ -156,58 +198,87 @@ export const useLocation = (): UseLocationReturn => {
   }, []);
 
   // Start continuous location tracking
-  const startTracking = useCallback(() => {
-    if (isTracking) {
-      console.log('Already tracking location');
-      return;
-    }
+  const startTracking = useCallback(
+    (options: UseLocationOptions = {}) => {
+      if (isTracking) {
+        console.log('Already tracking location');
+        return;
+      }
 
-    if (!permissionGranted) {
-      Alert.alert(
-        'Permission Required',
-        'Please grant location permission first.',
+      if (!permissionGranted) {
+        Alert.alert(
+          'Permission Required',
+          'Please grant location permission first.',
+        );
+        return;
+      }
+
+      // Store options for use in location updates
+      trackingOptionsRef.current = {
+        autoSync: true, // Default to auto-sync
+        ...options,
+      };
+
+      setError(null);
+
+      watchId.current = Geolocation.watchPosition(
+        position => {
+          const coords: LocationCoords = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            altitude: position.coords.altitude,
+            accuracy: position.coords.accuracy,
+            altitudeAccuracy: position.coords.altitudeAccuracy,
+            heading: position.coords.heading,
+            speed: position.coords.speed,
+            timestamp: position.timestamp,
+          };
+          setLocation(coords);
+          setError(null);
+          console.log('Location updated:', coords);
+
+          // Auto-sync to backend if enabled
+          const opts = trackingOptionsRef.current;
+          if (opts.autoSync !== false && deviceIdRef.current) {
+            const sample: LocationSample = {
+              device_id: deviceIdRef.current,
+              patient_umid: opts.patientUmid,
+              doctor_id: opts.doctorId,
+              subject_type: opts.doctorId ? 'doctor' : 'patient',
+              timestamp: new Date(position.timestamp).toISOString(),
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              accuracy: position.coords.accuracy,
+              altitude: position.coords.altitude ?? undefined,
+              speed: position.coords.speed ?? undefined,
+              bearing: position.coords.heading ?? undefined,
+            };
+            locationService.addSample(sample);
+            setPendingCount(locationService.getQueueSize());
+          }
+        },
+        err => {
+          console.error('Location error:', err);
+          setError({
+            code: err.code,
+            message: err.message,
+          });
+        },
+        {
+          enableHighAccuracy: true,
+          distanceFilter: 10, // Update every 10 meters
+          interval: 5000, // Update every 5 seconds (Android)
+          fastestInterval: 2000, // Fastest update interval (Android)
+          showLocationDialog: true,
+          forceRequestLocation: true,
+        },
       );
-      return;
-    }
 
-    setError(null);
-
-    watchId.current = Geolocation.watchPosition(
-      position => {
-        const coords: LocationCoords = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          altitude: position.coords.altitude,
-          accuracy: position.coords.accuracy,
-          altitudeAccuracy: position.coords.altitudeAccuracy,
-          heading: position.coords.heading,
-          speed: position.coords.speed,
-          timestamp: position.timestamp,
-        };
-        setLocation(coords);
-        setError(null);
-        console.log('Location updated:', coords);
-      },
-      err => {
-        console.error('Location error:', err);
-        setError({
-          code: err.code,
-          message: err.message,
-        });
-      },
-      {
-        enableHighAccuracy: true,
-        distanceFilter: 10, // Update every 10 meters
-        interval: 5000, // Update every 5 seconds (Android)
-        fastestInterval: 2000, // Fastest update interval (Android)
-        showLocationDialog: true,
-        forceRequestLocation: true,
-      },
-    );
-
-    setIsTracking(true);
-    console.log('Started tracking location');
-  }, [permissionGranted, isTracking]);
+      setIsTracking(true);
+      console.log('Started tracking location');
+    },
+    [permissionGranted, isTracking],
+  );
 
   // Stop location tracking
   const stopTracking = useCallback(() => {
@@ -216,7 +287,18 @@ export const useLocation = (): UseLocationReturn => {
       watchId.current = null;
       setIsTracking(false);
       console.log('Stopped tracking location');
+
+      // Flush any remaining location samples
+      locationService.flush().then(() => {
+        setPendingCount(locationService.getQueueSize());
+      });
     }
+  }, []);
+
+  // Manually flush pending locations
+  const flushLocations = useCallback(async () => {
+    await locationService.flush();
+    setPendingCount(locationService.getQueueSize());
   }, []);
 
   // Check permission on mount
@@ -230,6 +312,8 @@ export const useLocation = (): UseLocationReturn => {
       if (watchId.current !== null) {
         Geolocation.clearWatch(watchId.current);
       }
+      // Flush any remaining samples
+      locationService.flush();
     };
   }, []);
 
@@ -242,5 +326,7 @@ export const useLocation = (): UseLocationReturn => {
     startTracking,
     stopTracking,
     isTracking,
+    flushLocations,
+    pendingCount,
   };
 };

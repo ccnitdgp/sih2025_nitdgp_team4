@@ -4,5 +4,7 @@ SQLAlchemy==2.0.36
 pydantic==2.9.0
 stream-chat==4.18.0
 requests==2.31.0
+psycopg2-binary
+python-dotenv==1.0.1
 
 
