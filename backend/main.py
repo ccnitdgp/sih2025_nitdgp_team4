@@ -12,6 +12,7 @@ try:
     from .dhis2_service import dhis2_service
     from . import models, schemas
     from .whatsapp_service import send_message as send_whatsapp_message
+    from .detection_service import detection_service
 except ImportError:
     # Fallback for running directly from the backend directory
     import config
@@ -20,6 +21,7 @@ except ImportError:
     import models
     import schemas
     from whatsapp_service import send_message as send_whatsapp_message
+    from detection_service import detection_service
 
 # Create database tables on startup (simple approach for now).
 models.Base.metadata.create_all(bind=engine)
@@ -42,6 +44,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Initialize detection service on startup
+@app.on_event("startup")
+async def startup_event():
+    """Initialize detection service engines"""
+    detection_service.initialize()
 
 
 # Pydantic models for patient creation
@@ -615,6 +624,57 @@ def list_whatsapp_messages(
         query.order_by(models.WhatsappMessage.created_at.desc()).limit(limit).all()
     )
     return messages
+
+
+# ============================================================================
+# Disease Detection Endpoints
+# ============================================================================
+
+class ArticleRequest(BaseModel):
+    """Request model for article processing"""
+    text: str
+    title: str = ""
+    save_to_db: bool = False
+
+
+@app.post(
+    "/api/detection/process",
+    summary="Process article text for disease detection",
+)
+def process_article_for_detection(request: ArticleRequest) -> dict:
+    """
+    Process article text through disease detection pipeline.
+    
+    Extracts disease signals, normalizes to ICD-11, calculates risk scores,
+    and optionally saves to detection database.
+    """
+    try:
+        result = detection_service.process_article(
+            text=request.text,
+            title=request.title,
+            save_to_db=request.save_to_db
+        )
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Processing error: {str(e)}")
+
+
+@app.get(
+    "/api/detection/health",
+    summary="Health check for detection system",
+)
+def detection_health_check() -> dict:
+    """
+    Check health status of disease detection system engines.
+    """
+    return {
+        "status": "healthy",
+        **detection_service.get_health_status()
+    }
 
 
 if __name__ == "__main__":

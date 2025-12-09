@@ -40,3 +40,8 @@ STREAM_SECRET_KEY: str | None = os.getenv("STREAM_SECRET_KEY")
 WHATSAPP_API_BASE_URL: str | None = os.getenv("WHATSAPP_API_BASE_URL")
 WHATSAPP_API_TOKEN: str | None = os.getenv("WHATSAPP_API_TOKEN")
 WHATSAPP_SENDER_NUMBER: str | None = os.getenv("WHATSAPP_SENDER_NUMBER")
+
+# Detection System Configuration
+SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "")
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
