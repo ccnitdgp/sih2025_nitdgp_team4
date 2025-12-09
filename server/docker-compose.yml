@@ -1,0 +1,47 @@
+# Load environment from .env file
+# Make sure your .env contains: GEMINI_API_KEY, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: umid_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-umid}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-umid_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-umid_health}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-umid} -d ${POSTGRES_DB:-umid_health}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: umid_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-umid}:${POSTGRES_PASSWORD:-umid_secret}@db:5432/${POSTGRES_DB:-umid_health}
+      SECRET_KEY: ${SECRET_KEY:-changeme_in_production}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:
