@@ -1,10 +1,15 @@
 from datetime import datetime, timezone
 from typing import List, Optional
+import logging
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 try:
     from . import config
@@ -13,6 +18,8 @@ try:
     from . import models, schemas
     from .whatsapp_service import send_message as send_whatsapp_message
     from .detection_service import detection_service
+    from . import whatsapp_models
+    from .whatsapp import whatsapp_router
 except ImportError:
     # Fallback for running directly from the backend directory
     import config
@@ -22,9 +29,12 @@ except ImportError:
     import schemas
     from whatsapp_service import send_message as send_whatsapp_message
     from detection_service import detection_service
+    import whatsapp_models
+    from whatsapp import whatsapp_router
 
-# Create database tables on startup (simple approach for now).
+# Create database tables on startup
 models.Base.metadata.create_all(bind=engine)
+whatsapp_models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Arogyam Backend",
@@ -44,6 +54,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include WhatsApp router
+app.include_router(whatsapp_router)
 
 
 # Initialize detection service on startup
@@ -674,6 +687,62 @@ def detection_health_check() -> dict:
     return {
         "status": "healthy",
         **detection_service.get_health_status()
+    }
+
+
+@app.get("/api/v1/whatsapp/registrations", summary="List WhatsApp registrations")
+def list_whatsapp_registrations(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+):
+    """
+    List migrant worker registrations from WhatsApp bot.
+    """
+    registrations = db.query(whatsapp_models.MigrantWorkerRegistration)\
+      .offset(skip)\
+      .limit(limit)\
+      .all()
+
+    return {
+      "count": len(registrations),
+      "registrations": registrations
+    }
+
+
+@app.get("/api/v1/whatsapp/registrations/{phone_number}", summary="Get registration by phone")
+def get_whatsapp_registration(phone_number: str, db: Session = Depends(get_db)):
+    """
+    Get migrant worker registration by phone number.
+    """
+    registration = db.query(whatsapp_models.MigrantWorkerRegistration)\
+      .filter(whatsapp_models.MigrantWorkerRegistration.phone_number == phone_number)\
+      .first()
+
+    if not registration:
+      raise HTTPException(status_code=404, detail="Registration not found")
+
+    return registration
+
+
+@app.get("/api/v1/whatsapp/sessions/active", summary="List active sessions")
+def list_active_sessions(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+):
+    """
+    List active WhatsApp conversation sessions.
+    """
+    sessions = db.query(whatsapp_models.WhatsAppSession)\
+      .filter(whatsapp_models.WhatsAppSession.status == whatsapp_models.SessionStatus.IN_PROGRESS)\
+      .offset(skip)\
+      .limit(limit)\
+      .all()
+
+    return {
+      "count": len(sessions),
+      "sessions": sessions
     }
 
 
